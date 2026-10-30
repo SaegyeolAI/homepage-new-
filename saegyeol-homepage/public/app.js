@@ -1121,7 +1121,7 @@ function HomePage({ setRoute }) {
         if (e.key === "Enter") openRoute("team");
       }
     },
-    /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "section-label" }, "\uC0C8\uACB0\uC744 \uB9CC\uB4DC\uB294 \uC0AC\uB78C\uB4E4"), /* @__PURE__ */ React.createElement("h3", null, "\uD55C\uAD6D AI \uBCF4\uC548\uC744 \uAC00\uC7A5 \uAC00\uAE4C\uC774\uC11C", /* @__PURE__ */ React.createElement("br", { className: "wide-only" }), " ", "\uB2E4\uB904\uC628 \uC0AC\uB78C\uB4E4."), /* @__PURE__ */ React.createElement("p", null, "\uACF5\uACA9 \uCABD \uBCF4\uC548, AI \uC131\uB2A5 \uD3C9\uAC00, \uD55C\uAD6D\uD615 \uCEF4\uD50C\uB77C\uC774\uC5B8\uC2A4. \uC774 \uC138\xA0\uAC00\uC9C0\uB97C \uB2E4\uB904\uC628 \uC0AC\uB78C\uB4E4\uC774 \uC0C8\uACB0\uC758 \uAE30\uC220\uC744 \uB9CC\uB4E4\uC5B4\uC694."), /* @__PURE__ */ React.createElement("div", { className: "av-stack" }, /* @__PURE__ */ React.createElement("span", { className: "av" }, "JH"), /* @__PURE__ */ React.createElement("span", { className: "av" }, "YS"))),
+    /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "section-label" }, "\uC0C8\uACB0\uC744 \uB9CC\uB4DC\uB294 \uC0AC\uB78C\uB4E4"), /* @__PURE__ */ React.createElement("h3", null, "\uD55C\uAD6D AI \uBCF4\uC548\uC744 \uAC00\uC7A5 \uAC00\uAE4C\uC774\uC11C", /* @__PURE__ */ React.createElement("br", { className: "wide-only" }), " ", "\uB2E4\uB904\uC628 \uC0AC\uB78C\uB4E4."), /* @__PURE__ */ React.createElement("p", null, "\uACF5\uACA9 \uCABD \uBCF4\uC548, AI \uC131\uB2A5 \uD3C9\uAC00, \uD55C\uAD6D\uD615 \uCEF4\uD50C\uB77C\uC774\uC5B8\uC2A4. \uC774 \uC138\xA0\uAC00\uC9C0\uB97C \uB2E4\uB904\uC628 \uC0AC\uB78C\uB4E4\uC774 \uC0C8\uACB0\uC758 \uAE30\uC220\uC744 \uB9CC\uB4E4\uC5B4\uC694."), /* @__PURE__ */ React.createElement("div", { className: "av-stack" }, /* @__PURE__ */ React.createElement("span", { className: "av" }, "JH"))),
     /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -1141,7 +1141,6 @@ window.HomePage = HomePage;
 /* ---- src/pages/team.jsx ---- */
 const TEAM_MEMBERS_V2 = [
   { initials: "JH", name: "\uD669\uC9C0\uD6C4", role: "CEO / Founder", bio: "\uC18C\uD504\uD2B8\uC6E8\uC5B4\uB85C \uC138\uC0C1\uC744 \uBC14\uAFB8\uB294, \uB354 \uB098\uC740 \uC138\uC0C1\uC744 \uAFC8\uAFB8\uB2E4.", link: "https://www.notion.so/saegyeol/Hwang-Jihoo-31cb75833d178043a85ec6c11a1b2af8?source=copy_link" },
-  { initials: "YS", name: "\uC2E0\uC720\uC2B9", role: "Full-Stack Engineer", bio: "\uC138\uC0C1\uC758 \uBB38\uC81C\uB97C \uCF54\uB4DC\uB85C \uD480\uACE0, \uC18C\uD504\uD2B8\uC6E8\uC5B4\uB85C \uB2F5\uC744 \uCC3E\uB2E4.", link: "https://app.notion.com/p/PoRTfoLio-9831ecbe58c883fca2aa81f08c64f30a?source=copy_link" }
 ];
 function TeamPage({ setRoute }) {
   const [name, setName] = useState("");

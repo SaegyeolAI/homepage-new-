@@ -207,7 +207,6 @@ function HomePage({ setRoute }) {
               <p>공격 쪽 보안, AI 성능 평가, 한국형 컴플라이언스. 이 세 가지를 다뤄온 사람들이 새결의 기술을 만들어요.</p>
               <div className="av-stack">
                 <span className="av">JH</span>
-                <span className="av">YS</span>
               </div>
             </div>
             <button className="btn btn-accent"
