@@ -1,0 +1,100 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T06:30:00Z"
+ },
+ "title": "새결 홈페이지 v2 초안",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4030,
+   "title": "홈 (데스크톱)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Product.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 6550,
+   "title": "여울 (데스크톱)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Contact.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 2270,
+   "title": "문의 섹션과 양식 상태 (데스크톱)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Main-mobile.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 390,
+   "h": 7500,
+   "title": "홈 (모바일)",
+   "is_interactive": true
+  },
+  "Product-mobile.dc.html": {
+   "x": 6550,
+   "y": 0,
+   "w": 390,
+   "h": 10470,
+   "title": "여울 (모바일)",
+   "is_interactive": true
+  },
+  "FAQ.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1710,
+   "title": "자주 묻는 질문 (데스크톱)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "FAQ-mobile.dc.html": {
+   "x": 7020,
+   "y": 0,
+   "w": 390,
+   "h": 2390,
+   "title": "자주 묻는 질문 (모바일)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Product.dc.html",
+  "Contact.dc.html",
+  "FAQ.dc.html",
+  "Main-mobile.dc.html",
+  "Product-mobile.dc.html",
+  "FAQ-mobile.dc.html"
+ ],
+ "notes": {
+  "t_desktop": {
+   "x": 0,
+   "y": -320,
+   "text": "데스크톱",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "t_mobile": {
+   "x": 6080,
+   "y": -320,
+   "text": "모바일 390",
+   "kind": "title1",
+   "maxW": 1330
+  }
+ },
+ "designSystems": []
+}
