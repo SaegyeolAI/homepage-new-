@@ -1,0 +1,56 @@
+// 여울 (원고 4장, 시안 Product·Product-mobile). #pricing, #feature-* 로 들어오면 해당 섹션으로 스크롤(ADR-2, hooks.js ROUTE_SCREEN)
+import { Section, TwoCol } from "../ds/layout.jsx";
+import { H1, H2, Text, Caption } from "../ds/text.jsx";
+import { Button, ButtonRow } from "../ds/button.jsx";
+import { BrowserFrame, Placeholder } from "../ds/media.jsx";
+import { ClosingCTA } from "../domain/chrome.jsx";
+import { FlowList, PrepList, ChecksTable, LimitsBlock, VerdictRules, ReportSection, RecheckSection, PricingCard } from "../domain/yeoul.jsx";
+import { yeoul, SITE_FLAGS } from "../content/copy.ko.js";
+
+function Hero() {
+  const H = yeoul.hero;
+  return (
+    <Section bg="foam">
+      <TwoCol variant="yhero"
+        left={(
+          <>
+            <H1 className="h1-page">{H.title}</H1>
+            <Text size="lead" tone="reef" mb={32}>{H.lead}</Text>
+            <ButtonRow>
+              <Button to="contact" kind="primary" fullMobile>{H.cta.primary}</Button>
+              <Button to="product" anchor="flow" kind="secondary" fullMobile>{H.cta.secondary}</Button>
+            </ButtonRow>
+          </>
+        )}
+        right={(
+          <>
+            {/* 이미지 이름: yeoul-consent-s07.png (자리표시, 파일 이름은 가칭) */}
+            <BrowserFrame><Placeholder fname={H.shotFile} desc={H.shotDesc} height="ph-hero" /></BrowserFrame>
+            <Caption className="mt-12">{H.shotNote}</Caption>
+          </>
+        )} />
+    </Section>
+  );
+}
+
+export function YeoulPage() {
+  const P = yeoul.prep;
+  return (
+    <>
+      <Hero />
+      <Section id="flow" bg="white"><H2 className="mb-40">{yeoul.flow.title}</H2><FlowList /></Section>
+      <Section bg="foam">
+        <TwoCol variant="prep"
+          left={<><H2 className="mb-24">{P.title}</H2><Text mb={16}>{P.p1}</Text><Text mb={16}>{P.p2}</Text><Text size="s15" tone="reef">{P.p3}</Text></>}
+          right={<PrepList />} />
+      </Section>
+      <Section id="checks" bg="white"><H2 className="mb-32">{yeoul.checks.title}</H2><ChecksTable /></Section>
+      <Section id="limits" bg="foam"><LimitsBlock /></Section>
+      <Section bg="white"><VerdictRules /></Section>
+      <Section bg="foam"><ReportSection /></Section>
+      <Section bg="white"><RecheckSection /></Section>
+      {SITE_FLAGS.yeoulPricingCard ? <Section id="pricing" bg="foam"><PricingCard /></Section> : <div id="pricing" />}
+      <ClosingCTA bg="white" second="company" />
+    </>
+  );
+}
