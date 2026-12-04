@@ -18,7 +18,8 @@
   --warn: #8A5A00;
   --warn-bg: #FDF3D7;
 
-  --font: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  /* SaegyeolText: Pretendard 부분 집합 수정판. OFL Reserved Font Name 규정으로 이름을 바꿈 (public/fonts/OFL.txt) */
+  --font: "SaegyeolText", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   /* JetBrains Mono 파일 없음(명세 Q-2): 시안 MONO 스택의 대체 글꼴로 보임 */
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --shadow: 0 8px 24px rgba(15, 39, 66, 0.12);

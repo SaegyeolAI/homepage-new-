@@ -1,9 +1,14 @@
 // 글꼴과 CSP 시험 (acceptance "글꼴과 CSP", QA 27)
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { openSite, save, summary, SITE } from "./common.mjs";
 import { CSP, CSP_META } from "../scripts/csp.mjs";
 
+// QA 27 (리뷰 B-1 반영): Pretendard 부분 집합은 OFL 수정판이라 Reserved Font Name 대신 SaegyeolText 이름을 씁니다
+const FAMILY = "SaegyeolText";
+const ORIGINAL_NAME0 = "Copyright © 2023 Kil Hyung-jin";
+const RFN_LINE = "Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard), with Reserved Font Name Pretendard.";
 const ROUTES = ["home", "product", "faq", "contact", "team", "privacy", "terms", "pricing", "feature-shadow", "feature-pii", "feature-report", "zzz"];
 const site = await openSite();
 const checks = [];
@@ -13,17 +18,39 @@ for (const w of [1440, 390]) {
   for (const r of ROUTES) {
     await site.goto(page, r);
     await page.evaluate(() => document.fonts.ready);
-    const f = await page.evaluate(() => ({
+    const f = await page.evaluate((FAMILY) => ({
       h1: getComputedStyle(document.querySelector("h1")).fontFamily.split(",")[0].replace(/["']/g, "").trim(),
       p: getComputedStyle(document.querySelector("main p")).fontFamily.split(",")[0].replace(/["']/g, "").trim(),
-      loaded: [...document.fonts].filter((x) => x.family.replace(/["']/g, "") === "Pretendard" && x.status === "loaded").map((x) => x.weight),
-    }));
+      loaded: [...document.fonts].filter((x) => x.family.replace(/["']/g, "") === FAMILY && x.status === "loaded").map((x) => x.weight),
+    }), FAMILY);
     fontRows.push({ w, r, ...f });
     await site.harvest(page);
   }
 }
 const log = await site.close();
-checks.push({ id: "h1·p 계산된 font-family 첫 값 Pretendard, document.fonts 에 Pretendard loaded", pass: fontRows.every((x) => x.h1 === "Pretendard" && x.p === "Pretendard" && x.loaded.length >= 1), detail: fontRows.filter((x) => !(x.h1 === "Pretendard" && x.p === "Pretendard" && x.loaded.length >= 1)) });
+const fontOk = (x) => x.h1 === FAMILY && x.p === FAMILY && x.loaded.length >= 1;
+checks.push({ id: "h1·p 계산된 font-family 첫 값 SaegyeolText, document.fonts 에 SaegyeolText loaded", pass: fontRows.every(fontOk), detail: fontRows.filter((x) => !fontOk(x)) });
+
+// 글꼴 파일 안 이름: fontTools로 다시 읽어 name ID 0 원 저작권 줄 유지, ID 1·16 SaegyeolText, 모든 표에 "Pretendard" 0건
+const FONT_DIR = path.join(SITE, "public", "fonts");
+const PY = `
+import glob, json, sys
+from fontTools.ttLib import TTFont
+out = []
+for p in sorted(glob.glob(sys.argv[1] + "/*.woff")):
+    f = TTFont(p)
+    hits = sum(f.getTableData(t).count(b"Pretendard") + f.getTableData(t).count("Pretendard".encode("utf-16-be")) for t in f.keys() if t != "GlyphOrder")
+    hits += sum("Pretendard" in r.toUnicode() for r in f["name"].names)
+    n = f["name"]
+    out.append({"file": p.rsplit("/", 1)[1], "id0": n.getDebugName(0), "id1": n.getDebugName(1), "id16": n.getDebugName(16), "hits": hits})
+print(json.dumps(out, ensure_ascii=False))
+`;
+const fontFiles = JSON.parse(execFileSync("python3", ["-I", "-c", PY, FONT_DIR], { encoding: "utf8" }));
+const fileOk = (x) => /^SaegyeolText-(400|600|700)\.[0-9a-f]{8}\.woff$/.test(x.file) && x.id0 === ORIGINAL_NAME0 && x.id1.startsWith(FAMILY) && x.id16 === FAMILY && x.hits === 0;
+checks.push({ id: "글꼴 파일 3개: 이름 SaegyeolText-<굵기>.<해시8>.woff, name ID 0 원 저작권 줄, ID 1·16 SaegyeolText, Pretendard 0건", pass: fontFiles.length === 3 && fontFiles.every(fileOk), detail: fontFiles });
+const ofl = fs.readFileSync(path.join(FONT_DIR, "OFL.txt"), "utf8");
+const oflFlat = ofl.replace(/\s+/g, " ");
+checks.push({ id: "OFL.txt 에 원 저작권 줄 전체(RFN 포함)와 OFL 1.1 전문", pass: oflFlat.includes(RFN_LINE) && oflFlat.includes("SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007") && oflFlat.includes("OTHER DEALINGS IN THE FONT SOFTWARE."), detail: null });
 checks.push({ id: "127.0.0.1 밖 요청 0", pass: log.external.length === 0, detail: log.external });
 checks.push({ id: "securitypolicyviolation 0", pass: log.csp.length === 0, detail: log.csp });
 checks.push({ id: "console error 0, pageerror 0", pass: log.console.length === 0 && log.pageErrors.length === 0, detail: { console: log.console, pageErrors: log.pageErrors } });

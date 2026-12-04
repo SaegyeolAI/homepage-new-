@@ -1,6 +1,6 @@
 // 홈페이지 빌드 (명세 ADR-4, ADR-7, ADR-8, ADR-9).
 // src/main.jsx → public/app.js (esbuild 한 파일, React 포함), src/styles/index.css → public/styles.css,
-// Pretendard 부분 글꼴(scripts/subset_fonts.py) → public/fonts/, logo.png → logo-h64.png, src/index.html → public/index.html. 이미지 이름: logo.png, logo-h64.png
+// Pretendard 부분 글꼴(scripts/subset_fonts.py, 수정판 이름 SaegyeolText) → public/fonts/, logo.png → logo-h64.png, src/index.html → public/index.html. 이미지 이름: logo.png, logo-h64.png
 // 도구는 작업 환경의 /opt/npm-tools/node_modules 를 씁니다. package.json·lock 은 바꾸지 않습니다.
 // 같은 커밋에서 두 번 돌려도 public/ 결과가 같도록(sha256 동일) 시각·임의값을 넣지 않습니다.
 // 사용: node scripts/build.mjs [--log <빌드 로그 JSON 경로>]
@@ -62,15 +62,23 @@ fs.rmSync(fontsDir, { recursive: true, force: true });
 fs.mkdirSync(fontsDir, { recursive: true });
 for (const f of fontInfo.files) fs.copyFileSync(path.join(fontOut, f.file), path.join(fontsDir, f.file));
 fs.rmSync(tmp, { recursive: true, force: true });
-// 라이선스: Pretendard 는 SIL OFL 1.1 (OTF name 13). 전문은 scripts/OFL-1.1.txt (작업 환경에 있던 OFL 1.1 원문 사본, 내려받기 없음)
-const OFL_SRC = path.join(ROOT, "scripts", "OFL-1.1.txt");
+// 라이선스 (리뷰 B-1): Pretendard 는 SIL OFL 1.1, Reserved Font Name "Pretendard".
+// 고지문은 scripts/Pretendard-LICENSE.txt (pretendard@1.3.9 npm 패키지 dist/LICENSE.txt 원문 그대로: 원 저작권 줄 전체 + OFL 1.1 전문).
+const LICENSE_SRC = path.join(ROOT, "scripts", "Pretendard-LICENSE.txt");
 fs.writeFileSync(path.join(fontsDir, "OFL.txt"),
-  "Pretendard (https://github.com/orioncactus/pretendard)\nCopyright © 2023 Kil Hyung-jin (OTF name ID 0)\n" +
-  `OTF name ID 13: ${fontInfo.files[0].license}\n\n` + fs.readFileSync(OFL_SRC, "utf8"));
+  "SaegyeolText (fonts/SaegyeolText-*.woff)\n" +
+  "These files are a Modified Version of Pretendard (https://github.com/orioncactus/pretendard): subset to the characters used on this site and converted to WOFF.\n" +
+  "Because \"Pretendard\" is a Reserved Font Name, the modified fonts are renamed to \"SaegyeolText\" as required by SIL OFL 1.1 section 3.\n" +
+  "이 파일들은 Pretendard를 부분 집합으로 줄인 수정판이며, OFL의 Reserved Font Name 규정에 따라 이름을 SaegyeolText로 바꿨습니다.\n" +
+  `Original font name ID 0: ${fontInfo.files[0].nameID0}\n` +
+  "Original font name ID 7: Pretendard is a trademark of Kil Hyung-jin; Inter UI and Inter is a trademark of rsms; Source is a trademark of Adobe in the United States and/or other countries.\n" +
+  `Original font name ID 13: ${fontInfo.files[0].license}\n` +
+  "\nOriginal license notice (Pretendard 1.3.9 LICENSE.txt, unchanged):\n\n" +
+  fs.readFileSync(LICENSE_SRC, "utf8"));
 
 // 3) CSS: @font-face + src/styles/index.css
 const fontFace = fontInfo.files.map((f) =>
-  `@font-face{font-family:"Pretendard";font-style:normal;font-weight:${f.weight};font-display:swap;src:url("/fonts/${f.file}") format("woff")}`).join("");
+  `@font-face{font-family:"SaegyeolText";font-style:normal;font-weight:${f.weight};font-display:swap;src:url("/fonts/${f.file}") format("woff")}`).join("");
 const css = await esbuild.build({
   entryPoints: [path.join(SRC, "styles", "index.css")],
   bundle: true,
