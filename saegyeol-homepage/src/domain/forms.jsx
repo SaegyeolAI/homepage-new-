@@ -123,7 +123,7 @@ export function ContactForm() {
   const fileText = file ? CC.form.file.selected(file.name, kb(file.size)) : null;
   return (
     // JS 가 없을 때도 GET 으로 보내지 않게 method·enctype 을 적어 둠(6장)
-    <form id="contact-form" aria-label={CC.form.label} method="post" action={links.api.contact} encType="multipart/form-data" noValidate onSubmit={onSubmit} className="form">
+    <form id="cf-form" aria-label={CC.form.label} method="post" action={links.api.contact} encType="multipart/form-data" noValidate onSubmit={onSubmit} className="form">
       <div className="fgroup">
         <FieldLabel htmlFor="cf-name">{CC.form.name.label}</FieldLabel>
         <TextInput id="cf-name" name="name" autoComplete="name" maxLength={MAX_NAME} placeholder={CC.form.name.placeholder}
@@ -199,7 +199,7 @@ export function RecruitForm() {
 
   const fileText = file ? CC.form.file.selected(file.name, kb(file.size)) : null;
   return (
-    <form id="recruit-form" aria-label={F.label} method="post" action={links.api.recruit} encType="multipart/form-data" noValidate onSubmit={onSubmit} className="form">
+    <form id="rf-form" aria-label={F.label} method="post" action={links.api.recruit} encType="multipart/form-data" noValidate onSubmit={onSubmit} className="form">
       <div className="fgroup">
         <FieldLabel htmlFor="rf-name">{F.name.label}</FieldLabel>
         <TextInput id="rf-name" name="name" autoComplete="name" maxLength={MAX_NAME} placeholder={F.name.placeholder}

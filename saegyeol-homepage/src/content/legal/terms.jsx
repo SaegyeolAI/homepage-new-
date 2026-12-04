@@ -1,5 +1,5 @@
 // 법률 본문 (이용약관). 467db06 src/pages/terms.jsx 에서 글자 변경 없이 옮겼습니다(법률 finding 05·07, 명세 ADR-2).
-// 바꾼 곳: 바깥 <main>·container 를 v2 화면 틀로 옮김, 인라인 style={{ marginTop: 12 }} 를 className="mt-12" 로 바꿈(ADR-6). 글자는 그대로입니다.
+// 바꾼 곳: 바깥 main·container 를 v2 화면 틀로 옮김, 인라인 스타일(marginTop 12)을 className="mt-12" 로 바꿈(ADR-6). 글자는 그대로입니다.
 export function TermsBody() {
   return (
     <div className="legal">

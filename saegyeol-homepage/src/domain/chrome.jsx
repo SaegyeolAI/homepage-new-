@@ -8,7 +8,7 @@ import { links } from "../content/links.js";
 import { ROUTE_SCREEN } from "./hooks.js";
 
 // 이미지 이름: logo-h64.png (헤더·푸터 로고, 원본 logo.png 를 빌드가 64px 로 줄인 파일)
-const LOGO_SRC = "/logo-h64.png";
+const LOGO_SRC = "/logo-h64.png"; // 이미지 이름: logo-h64.png
 
 function Logo({ alt = "" }) {
   // 이미지 이름: logo-h64.png (원본 logo.png 축소)
