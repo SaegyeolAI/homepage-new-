@@ -21,5 +21,9 @@ for (const name of pick) {
   console.log(`  (${sec}s)`);
 }
 execFileSync("node", ["--no-warnings", "tests/screens.mjs"], { cwd: SITE, stdio: "ignore", timeout: 5 * 60 * 1000 });
-fs.writeFileSync(path.join(EVIDENCE, "results", "summary.json"), JSON.stringify({ at: "local", runs: out }, null, 1));
+// 조각만 다시 돌린 경우에도 앞선 결과를 남기고 이름별로 덮어씁니다(어느 조각을 다시 돌렸는지 rerun 에 기록).
+const sp = path.join(EVIDENCE, "results", "summary.json");
+const prev = fs.existsSync(sp) ? JSON.parse(fs.readFileSync(sp, "utf8")).runs : [];
+const merged = [...prev.filter((r) => !out.some((o) => o.name === r.name)), ...out];
+fs.writeFileSync(sp, JSON.stringify({ at: "local", runs: merged, lastInvocation: pick }, null, 1));
 console.log(JSON.stringify(out));
