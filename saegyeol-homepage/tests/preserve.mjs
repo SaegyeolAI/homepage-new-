@@ -22,8 +22,8 @@ export const ADAPTERS = {
   },
   v2: {
     routes: ROUTES_ALL,
-    contact: { route: "contact", name: "#cf-name", email: "#cf-email", message: "#cf-msg", file: "#cf-file", form: "form#contact-form" },
-    recruit: { route: "team", name: "#rf-name", email: "#rf-email", file: "#rf-file", form: "form#recruit-form" },
+    contact: { route: "contact", name: "#cf-name", email: "#cf-email", message: "#cf-msg", file: "#cf-file", form: "form#cf-form" },
+    recruit: { route: "team", name: "#rf-name", email: "#rf-email", file: "#rf-file", form: "form#rf-form" },
     theme: "header button[aria-pressed]",
     logo: "header a.brand",
     footerLink: (text) => `footer a:text-is("${text}")`,
@@ -288,7 +288,7 @@ export async function extract({ target, root, vercel }) {
     // P-19 정적 파일과 canonical
     {
       out.statics = {};
-      for (const p of ["/logo.png", "/favicon.png", "/robots.txt", "/sitemap.xml", "/"]) {
+      for (const p of ["/logo.png", "/favicon.png", "/robots.txt", "/sitemap.xml", "/"]) { // 이미지 이름: logo.png, favicon.png (P-19)
         const res = await fetch(origin + p);
         out.statics[p] = res.status;
         if (p === "/") {

@@ -1,0 +1,62 @@
+// 시험 공통: 서버·브라우저 열기, 결과 저장 위치
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { startServer } from "./serve.mjs";
+import { launch, newContext, collectCsp } from "./harness.mjs";
+
+export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const EVIDENCE = process.env.EVIDENCE_DIR || "/home/claude/homepage-work/fe-evidence-HP-FE-01";
+export const BOARDS = process.env.BOARDS_DIR || "/mnt/user-data/outputs/homepage-v2-draft";
+export const CS_MAIL_BOARD = "contactsaegyeol@saegyeol.ai.kr";
+
+export async function openSite() {
+  const srv = await startServer({ root: path.join(SITE, "public"), vercel: path.join(SITE, "vercel.json") });
+  const browser = await launch();
+  const all = { external: [], console: [], pageErrors: [], csp: [] };
+  const ctxs = [];
+  return {
+    origin: srv.origin,
+    browser,
+    async context(opts = {}) {
+      const { ctx, log } = await newContext(browser, srv.origin, opts);
+      ctxs.push({ ctx, log });
+      return ctx;
+    },
+    async page(opts = {}) {
+      const ctx = await this.context(opts);
+      return ctx.newPage();
+    },
+    async goto(page, hash) {
+      await page.goto("about:blank");
+      await page.goto(`${srv.origin}/${hash ? "#" + hash : ""}`);
+      await page.waitForSelector("#main", { timeout: 10000 });
+      await page.waitForTimeout(250);
+    },
+    async harvest(page) { all.csp.push(...(await collectCsp(page))); },
+    async close() {
+      for (const { ctx, log } of ctxs) {
+        all.external.push(...log.external); all.console.push(...log.console); all.pageErrors.push(...log.pageErrors);
+        await ctx.close().catch(() => {});
+      }
+      await browser.close();
+      await srv.close();
+      return all;
+    },
+  };
+}
+
+export function save(name, data) {
+  fs.mkdirSync(path.join(EVIDENCE, "results"), { recursive: true });
+  const p = path.join(EVIDENCE, "results", name);
+  fs.writeFileSync(p, JSON.stringify(data, null, 1));
+  return p;
+}
+
+export function summary(name, checks) {
+  const failed = checks.filter((c) => !c.pass);
+  console.log(`${name}: ${checks.length - failed.length}/${checks.length} pass`);
+  for (const f of failed) console.log("  FAIL", f.id, JSON.stringify(f.detail ?? "").slice(0, 400));
+  for (const r of checks.filter((c) => c.pass && c.review)) console.log("  REVIEW", r.id, JSON.stringify(r.detail ?? "").slice(0, 200));
+  return { name, total: checks.length, passed: checks.length - failed.length, checks };
+}

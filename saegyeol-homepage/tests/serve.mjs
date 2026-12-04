@@ -5,6 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -44,7 +45,16 @@ export function startServer({ root, vercel, port = 0 }) {
       res.end("not found");
       return;
     }
-    res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
+    const type = TYPES[path.extname(file)] || "application/octet-stream";
+    res.setHeader("Content-Type", type);
+    // 배포 환경(Vercel)처럼 글자 파일은 gzip 으로 줍니다(성능 측정용). 이미지·글꼴은 그대로.
+    const textual = /^(text\/|application\/(json|xml))/.test(type);
+    if (textual && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
+      res.setHeader("Content-Encoding", "gzip");
+      res.setHeader("Vary", "Accept-Encoding");
+      res.end(zlib.gzipSync(fs.readFileSync(file)));
+      return;
+    }
     fs.createReadStream(file).pipe(res);
   });
   return new Promise((resolve) => {
