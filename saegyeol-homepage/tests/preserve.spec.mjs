@@ -24,15 +24,31 @@ add("P-01 문의 제출(파일 있음) 요청 모양", eq(req(base.contactWithFi
 add("P-02 60초 안 재제출 0건, 키 기록, 61초 뒤 1건", eq(base.cooldown, impl.cooldown) && impl.cooldown.secondWithin60s === 0 && impl.cooldown.after61s === 1, base.cooldown, impl.cooldown);
 // P-03
 add("P-03 accept 글자 같음", base.contactAccept === impl.contactAccept && base.recruitAccept === impl.recruitAccept, [base.contactAccept, base.recruitAccept], [impl.contactAccept, impl.recruitAccept]);
-add("P-03 4.5MB+1 요청 0, 4.5MB 포함", eq(base.upload, impl.upload) && impl.upload.overLimitFileRequests === 0 && impl.upload.atLimitIncluded, base.upload, impl.upload);
-// P-04, P-09
-const apiDiff = execFileSync("git", ["diff", "467db06", "--", "api", "package.json", "package-lock.json"], { cwd: SITE, encoding: "utf8" });
-add("P-04·P-09 api/*.js, package.json, lock diff 0", apiDiff === "", "", apiDiff.slice(0, 300));
-// server.js diff 가 helmet CSP 지시어 줄 안에만
+// 대표 결정으로 바뀐 보존 항목(BE-10, 2026-12-04): 기준선은 4.5MB 경계, 구현본 기대값은 4MB 경계. 기준선 값은 기록만 하고 구현본을 4MB 기대값과 비교합니다.
+const FOUR_MB = 4 * 1024 * 1024;
+const uploadExpect = { overLimitFileRequests: 0, atLimitIncluded: true, atLimitSize: FOUR_MB };
+add("P-03 4MB+1 요청 0, 4MB 포함 (대표 결정 BE-10 으로 4.5MB에서 바뀜)", eq(impl.upload, uploadExpect) && base.upload.overLimitFileRequests === 0 && base.upload.atLimitIncluded, base.upload, impl.upload, "대표 결정 2026-12-04 BE-10: 기대값 4MB");
+// P-04, P-09: package.json·lock diff 0. api/*.js 는 대표 결정(2026-12-04)으로 허락된 BE-10(상한 4MB)·BE-26(readFile try) 줄만 바뀜
+const pkgDiff = execFileSync("git", ["diff", "467db06", "--", "package.json", "package-lock.json"], { cwd: SITE, encoding: "utf8" });
+add("P-04·P-09 package.json, lock diff 0", pkgDiff === "", "", pkgDiff.slice(0, 300));
+const apiDiff = execFileSync("git", ["diff", "-U0", "467db06", "--", "api"], { cwd: SITE, encoding: "utf8" });
+const apiFiles = [...apiDiff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1].replace(/^saegyeol-homepage\//, ""));
+const apiChanged = apiDiff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
+const BE_ALLOWED = [
+  /^[+-]\/\/ (파일 업로드 크기 제한|이보다 큰 값을|낮게 두어 파일과)/, /^[+-]const FILE_LIMIT = (4\.5|4) \* 1024 \* 1024;$/,
+  /^-    const buffer = await fs\.readFile\(uploadedFile\.filepath\);$/, /^\+    \/\/ BE-26: /, /^\+    let buffer;$/, /^\+    try \{$/,
+  /^\+      buffer = await fs\.readFile\(uploadedFile\.filepath\);$/, /^\+    \} catch \{$/, /^\+      console\.error\("(문의|채용 지원) 첨부 파일 읽기 오류"\);$/,
+  /^\+      return res\.status\(500\)\.json\(\{ error: "메일 전송 중 오류가 발생했습니다\." \}\);$/, /^\+    \}$/,
+];
+const apiBad = apiChanged.filter((l) => !BE_ALLOWED.some((re) => re.test(l)));
+add("P-04 api/*.js diff 가 대표 결정 BE-10·BE-26 허락 줄 안에만(_utils·contact·recruit)", apiFiles.every((f) => ["api/_utils.js", "api/contact.js", "api/recruit.js"].includes(f)) && apiBad.length === 0, "", { files: apiFiles, notAllowed: apiBad }, "대표 결정 2026-12-04 BE-10·BE-26");
+// server.js diff 가 helmet CSP 지시어 줄과 대표 결정 BE-10 상한 줄(FILE_LIMIT 와 그 주석) 안에만
 const sdiff = execFileSync("git", ["diff", "-U0", "467db06", "--", "server.js"], { cwd: SITE, encoding: "utf8" });
-const changed = sdiff.split("\n").filter((l) => /^[+-]\s/.test(l) && !/^(\+\+\+|---)/.test(l));
+// 들여쓰기 없는 줄(FILE_LIMIT 와 주석)도 보도록 모든 바뀐 줄을 봅니다.
+const changed = sdiff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
 const cspKeys = /^(?:[+-])\s+(defaultSrc|scriptSrc|styleSrc|fontSrc|imgSrc|connectSrc|frameSrc|frameAncestors|objectSrc|baseUri|formAction|upgradeInsecureRequests):/;
-add("server.js diff 가 helmet CSP 지시어 줄 안에만", changed.length > 0 && changed.every((l) => cspKeys.test(l)), "", changed);
+const be10Server = /^[+-](\/\/ (파일 업로드 크기 제한|프론트엔드\((MAX_UPLOAD_BYTES|src\/content\/limits\.js)\) 및 서버리스 핸들러)|const FILE_LIMIT = (4\.5|4) \* 1024 \* 1024;$)/;
+add("server.js diff 가 helmet CSP 지시어 줄과 BE-10 상한 줄 안에만", changed.length > 0 && changed.every((l) => cspKeys.test(l) || be10Server.test(l)), "", changed);
 // P-05, P-06
 const mailtoImpl = impl.links.filter((l) => l.href.startsWith("mailto:") && !l.href.includes("watson"));
 const csTexts = Object.values(impl.mailText).flat().filter((m) => !m.startsWith("watson"));
@@ -75,7 +91,7 @@ add("P-18 경로별 탭 제목·설명을 JS 로 바꿈", metaRows.every((r) => 
 add("P-19 정적 파일 200, canonical 같음", eq(base.statics, impl.statics) && base.canonical === impl.canonical, { statics: base.statics, canonical: base.canonical }, { statics: impl.statics, canonical: impl.canonical });
 // P-08
 add("P-08 채용 제출 요청 모양", eq(req(base.recruitFull), req(impl.recruitFull)), req(base.recruitFull), req(impl.recruitFull));
-add("P-08 셋 중 하나라도 비면 요청 0, 4.5MB+1 요청 0", eq(base.recruitMissing, impl.recruitMissing) && impl.recruitOverLimitRequests === 0, { missing: base.recruitMissing, over: base.recruitOverLimitRequests }, { missing: impl.recruitMissing, over: impl.recruitOverLimitRequests });
+add("P-08 셋 중 하나라도 비면 요청 0, 상한(4MB, 대표 결정 BE-10)+1 요청 0", eq(base.recruitMissing, impl.recruitMissing) && impl.recruitOverLimitRequests === 0, { missing: base.recruitMissing, over: base.recruitOverLimitRequests }, { missing: impl.recruitMissing, over: impl.recruitOverLimitRequests });
 // 실행 중 외부 요청·CSP·console
 add("추출 중 127.0.0.1 밖 요청 0, CSP 위반 0, console error 0", impl.external.length === 0 && impl.csp.length === 0 && impl.consoleErrors.length === 0, null, { external: impl.external, csp: impl.csp, console: impl.consoleErrors });
 

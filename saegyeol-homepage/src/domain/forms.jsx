@@ -45,7 +45,7 @@ function useFileField(dispatch, inputRef, required) {
     if (!file) return; // 선택 창을 닫은 경우: 지금 선택 유지(지금 동작과 같음)
     const err = checkFile(file);
     if (err) {
-      // P-03: 4.5MB 넘거나 형식이 맞지 않는 파일은 보내지 않음. 안내는 alert 대신 칸 아래 문구
+      // P-03: 4MB(UPLOAD_LIMIT_BYTES) 넘거나 형식이 맞지 않는 파일은 보내지 않음. 안내는 alert 대신 칸 아래 문구
       if (inputRef.current) inputRef.current.value = "";
       dispatch({ type: "file", file: null, error: err });
       return;

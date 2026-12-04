@@ -22,7 +22,7 @@ export function checkMessage(v) {
   return null;
 }
 const ACCEPT_EXTS = UPLOAD_ACCEPT.split(",");
-// P-03: 4.5MB 넘는 파일은 보내지 않음. 형식은 accept 확장자, 브라우저가 아는 형식이면 확장자와 맞는지도 봄.
+// P-03: 4MB(UPLOAD_LIMIT_BYTES) 넘는 파일은 보내지 않음. 형식은 accept 확장자, 브라우저가 아는 형식이면 확장자와 맞는지도 봄.
 export function checkFile(file) {
   if (file.size > UPLOAD_LIMIT_BYTES) return "fileSize";
   const dot = file.name.lastIndexOf(".");

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SITE, EVIDENCE } from "./common.mjs";
 
-const ALL = ["repo", "preserve", "copy", "form", "responsive", "a11y", "fonts-csp", "nav", "perf"];
+const ALL = ["repo", "api", "preserve", "copy", "form", "responsive", "a11y", "fonts-csp", "nav", "perf"];
 const pick = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const out = [];
 for (const name of pick) {

@@ -1,7 +1,7 @@
-// 업로드 한도 (P-03, P-08). 지금 값. BE-10 이 대표 확인을 받아 바뀌면 이 두 값만 함께 바꿉니다.
+// 업로드 한도 (P-03, P-08). BE-10 대표 결정(2026-12-04)으로 4.5MB에서 4MB로 낮춤. 바꿀 때는 이 두 값을 함께 바꿉니다.
 // api/_utils.js FILE_LIMIT 와 같아야 합니다.
-export const UPLOAD_LIMIT_BYTES = 4.5 * 1024 * 1024;
-export const UPLOAD_LIMIT_LABEL = "4.5MB";
+export const UPLOAD_LIMIT_BYTES = 4 * 1024 * 1024;
+export const UPLOAD_LIMIT_LABEL = "4MB";
 
 // P-03: 첨부 accept 문자열 (기준선과 글자 그대로 같아야 함)
 export const UPLOAD_ACCEPT = ".pdf,.ppt,.pptx,.doc,.docx,.zip,.png,.jpg,.jpeg";

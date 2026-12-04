@@ -62,7 +62,14 @@ async function handler(req, res) {
   };
 
   if (uploadedFile) {
-    const buffer = await fs.readFile(uploadedFile.filepath);
+    // BE-26: 임시 파일 읽기 실패도 JSON 오류로 답한다. 로그에는 오류 원문·경로·스택을 넣지 않는다.
+    let buffer;
+    try {
+      buffer = await fs.readFile(uploadedFile.filepath);
+    } catch {
+      console.error("문의 첨부 파일 읽기 오류");
+      return res.status(500).json({ error: "메일 전송 중 오류가 발생했습니다." });
+    }
     mailOptions.attachments = [{
       filename:    sanitizeFilename(uploadedFile.originalFilename || "attachment"),
       content:     buffer,

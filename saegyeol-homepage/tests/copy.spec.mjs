@@ -6,6 +6,7 @@ import path from "node:path";
 import { openSite, save, summary, SITE, BOARDS, CS_MAIL_BOARD, EVIDENCE } from "./common.mjs";
 import { toolRequire } from "./harness.mjs";
 import { links } from "../src/content/links.js";
+import { UPLOAD_LIMIT_LABEL } from "../src/content/limits.js";
 
 const esbuild = toolRequire("esbuild");
 const lines = (t) => t.split("\n").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -30,6 +31,8 @@ const WIDTHS = [[1440, ""], [390, "-mobile"]];
 // 허용 차이 (명세 acceptance 문구): (1) links.csMail 기본값으로 바뀐 메일 글자 (2) 푸터 "팀 소개", "채용"
 // (3) 리뷰 R-1 결정(N-a): 시안 푸터 로고 자리표시 글자 "logo.png" 한 줄이 실제 로고 이미지로 바뀜. 이미지 이름: logo.png(시안 자리표시 글자), logo-h64.png
 const ALLOWED_ADDED_FOOTER = ["팀 소개", "채용"];
+// (4) 대표 결정 BE-10(2026-12-04): 시안 글자 "4.5MB"가 첨부 상한 표시 글자(limits.js UPLOAD_LIMIT_LABEL, 4MB)로 바뀜. 메일 글자처럼 시안 쪽을 바꿔 넣고 비교합니다.
+const BOARD_LIMIT_LABEL = "4.5MB";
 
 const checks = [];
 const site = await openSite();
@@ -49,7 +52,8 @@ try {
       const it = await page.evaluate(() => ({ main: document.querySelector("main").innerText, footer: document.querySelector("footer").innerText }));
       await site.harvest(page);
       for (const part of ["main", "footer"]) {
-        const boardLines = lines(bt[part].split(CS_MAIL_BOARD).join(links.csMail));
+        const boardLines = lines(bt[part].split(CS_MAIL_BOARD).join(links.csMail).split(BOARD_LIMIT_LABEL).join(UPLOAD_LIMIT_LABEL));
+        const limitSwapped = lines(bt[part]).filter((l) => l.includes(BOARD_LIMIT_LABEL)).length;
         const mailSwapped = lines(bt[part]).filter((l) => l.includes(CS_MAIL_BOARD)).length;
         const d = diff(boardLines, lines(it[part]));
         const allowed = [], other = [], review = [];
@@ -59,7 +63,7 @@ try {
           else other.push(x);
         }
         const key = `${hash}@${w}:${part}`;
-        detail[key] = { boardLines: boardLines.length, implLines: lines(it[part]).length, allowedMailLines: mailSwapped, allowed, review, other };
+        detail[key] = { boardLines: boardLines.length, implLines: lines(it[part]).length, allowedMailLines: mailSwapped, allowedLimitLabelLines: limitSwapped, allowed, review, other };
         checks.push({ id: `copy ${key}`, pass: other.length === 0, review: review.length > 0, detail: other.length ? other : review });
       }
     }

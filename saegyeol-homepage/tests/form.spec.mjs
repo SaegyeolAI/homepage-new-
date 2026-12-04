@@ -3,6 +3,7 @@
 import path from "node:path";
 import { openSite, save, summary, EVIDENCE } from "./common.mjs";
 import { contact as CC, recruit as RC } from "../src/content/copy.ko.js";
+import { UPLOAD_LIMIT_BYTES } from "../src/content/limits.js";
 
 const E = CC.form.error;
 const RAW = "SERVER_RAW_7f3a";
@@ -43,7 +44,7 @@ const forceValue = (page, sel, value) => page.evaluate(([s, v]) => {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }, [sel, value]);
 const file = (name, mimeType, size = 1024) => ({ name, mimeType, buffer: Buffer.alloc(size, 0x41) });
-const LIMIT = 4.5 * 1024 * 1024;
+const LIMIT = UPLOAD_LIMIT_BYTES; // BE-10 대표 결정(2026-12-04)으로 4MB
 
 const rows = [];
 async function row(id, label, fn) {
@@ -76,7 +77,7 @@ await row(1, "200 ok → 성공", serverRow(200, '{"ok":true}', "application/jso
 await row(2, "403 → 오류(일반)", serverRow(403, JSON.stringify({ error: RAW }), "application/json", E.general, "alert"));
 await row(3, "405 → 오류(일반)", serverRow(405, JSON.stringify({ error: RAW }), "application/json", E.general, "alert"));
 await row(4, "429 → 요청 횟수 제한", serverRow(429, JSON.stringify({ error: RAW }), "application/json", E.rateLimit, "alert"));
-await row(5, "400 파싱 오류(4.5MB 넘는 파일): 선택 즉시 첨부 크기 오류, 요청에 파일 없음 / 서버 400 은 오류(일반)", async () => {
+await row(5, "400 파싱 오류(상한 4MB 넘는 파일): 선택 즉시 첨부 크기 오류, 요청에 파일 없음 / 서버 400 은 오류(일반)", async () => {
   const { page, reqs } = await contactPage();
   await site.goto(page, "contact");
   await page.setInputFiles("#cf-file", file("big.pdf", "application/pdf", LIMIT + 1));

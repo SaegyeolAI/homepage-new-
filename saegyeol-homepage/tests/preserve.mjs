@@ -5,7 +5,9 @@ import fs from "node:fs";
 import { startServer } from "./serve.mjs";
 import { launch, newContext, collectCsp } from "./harness.mjs";
 
-const LIMIT = 4.5 * 1024 * 1024;
+// 첨부 상한: 기준선 v1(467db06)은 4.5MB, 구현본 v2 는 BE-10 대표 결정(2026-12-04)으로 4MB. 대표 결정으로 바뀐 보존 항목(P-03, P-08).
+import { UPLOAD_LIMIT_BYTES } from "../src/content/limits.js";
+const LIMITS = { v1: 4.5 * 1024 * 1024, v2: UPLOAD_LIMIT_BYTES };
 const ROUTES_V1 = ["home", "team", "product", "pricing", "privacy", "terms", "feature-shadow", "feature-pii", "feature-report"];
 const ROUTES_ALL = [...ROUTES_V1, "faq", "contact"];
 
@@ -89,6 +91,7 @@ async function storageSpy(ctx) {
 
 export async function extract({ target, root, vercel }) {
   const a = ADAPTERS[target];
+  const LIMIT = LIMITS[target];
   const srv = await startServer({ root, vercel });
   const origin = srv.origin;
   const browser = await launch();
@@ -164,13 +167,13 @@ export async function extract({ target, root, vercel }) {
       page.on("dialog", (d) => d.dismiss());
       await open(page, origin, a.contact.route);
       out.contactAccept = await page.getAttribute(a.contact.file, "accept");
-      // P-03: 4.5MB + 1 바이트는 보내지 않음
+      // P-03: 상한(v1 4.5MB, v2 4MB) + 1 바이트는 보내지 않음
       await fillContact(page, a, { file: pdf(LIMIT + 1, "over.pdf") });
       await settle(page, 200);
       await page.click(`${a.contact.form} button[type=submit]`);
       await settle(page, 600);
       const over = reqs.filter((r) => r.fields.some((f) => f.file)).length;
-      // 4.5MB 정확히는 요청에 포함
+      // 상한 정확히는 요청에 포함
       await page.evaluate(() => localStorage.removeItem("saegyeol-last-submit"));
       await open(page, origin, a.contact.route);
       await fillContact(page, a, { file: pdf(LIMIT, "exact.pdf") });
@@ -211,7 +214,7 @@ export async function extract({ target, root, vercel }) {
       await settle(page, 600);
       out.recruitFull = reqs[reqs.length - 1] || null;
       out.recruitMissing = missing;
-      // 4.5MB + 1 은 보내지 않음
+      // 상한 + 1 은 보내지 않음
       await open(page, origin, r.route);
       const b2 = reqs.length;
       await page.fill(r.name, "지원자");
