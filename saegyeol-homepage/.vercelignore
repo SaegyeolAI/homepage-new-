@@ -1,5 +1,7 @@
 server.js
 src/
+scripts/
+tests/
 .env
 .env.example
 node_modules/
