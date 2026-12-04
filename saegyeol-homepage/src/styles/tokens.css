@@ -1,0 +1,60 @@
+/* 디자인 토큰: 새결 디자인 시스템 v5.0 3장 (gen_boards.py 8~11행과 같은 값). 색은 이 파일에만 적습니다. */
+:root {
+  --navy: #0F2742;
+  --deep: #081A2E;
+  --navy-h: #1E3A5C;
+  --tide: #2563C4;
+  --surf: #6FA3E8;
+  --tint: #E6EEFA;
+  --foam: #F5F8FB;
+  --mist: #E3EAF2;
+  --muted: #EDF1F5;
+  --reef: #56667A;
+  --red: #C8323A;
+  --white: #FFFFFF;
+  /* v5.0 3.3 판정 색 */
+  --confirm: #B42318;
+  --confirm-bg: #FDE8E7;
+  --warn: #8A5A00;
+  --warn-bg: #FDF3D7;
+
+  --font: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  /* JetBrains Mono 파일 없음(명세 Q-2): 시안 MONO 스택의 대체 글꼴로 보임 */
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --shadow: 0 8px 24px rgba(15, 39, 66, 0.12);
+
+  /* 784px 전환(ADR-6): 모바일 값이 기본, 784px 이상에서 데스크톱 값 */
+  --gx: 20px;
+  --pad: 64px;
+  --hero: 30px;
+  --hero-lh: 39px;
+  --page-h1: 30px;
+  --page-h1-lh: 39px;
+  --h2: 22px;
+  --h2-lh: 30px;
+  --h3: 17px;
+  --h3-lh: 25px;
+  --body: 15px;
+  --body-lh: 26px;
+}
+@media (min-width: 784px) {
+  :root {
+    --gx: 32px;
+    --pad: 96px;
+    --hero: 44px;
+    --hero-lh: 57px;
+    --page-h1: 40px;
+    --page-h1-lh: 52px;
+    --h2: 30px;
+    --h2-lh: 40px;
+    --h3: 18px;
+    --h3-lh: 26px;
+    --body: 16px;
+    --body-lh: 27px;
+  }
+}
+
+/* 다크 화면: 지금 동작(P-15)의 자리만 둡니다. 값은 디자인 리더 명세 대기(명세 ADR-6, Q-1, 대표 결정 3). */
+[data-theme="dark"] {
+  color-scheme: light;
+}
