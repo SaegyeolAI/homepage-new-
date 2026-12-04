@@ -28,6 +28,7 @@ function diff(a, b) {
 const SCREENS = [["home", "Main"], ["product", "Product"], ["faq", "FAQ"], ["contact", "Contact"]];
 const WIDTHS = [[1440, ""], [390, "-mobile"]];
 // 허용 차이 (명세 acceptance 문구): (1) links.csMail 기본값으로 바뀐 메일 글자 (2) 푸터 "팀 소개", "채용"
+// (3) 리뷰 R-1 결정(N-a): 시안 푸터 로고 자리표시 글자 "logo.png" 한 줄이 실제 로고 이미지로 바뀜. 이미지 이름: logo.png(시안 자리표시 글자), logo-h64.png
 const ALLOWED_ADDED_FOOTER = ["팀 소개", "채용"];
 
 const checks = [];
@@ -54,7 +55,7 @@ try {
         const allowed = [], other = [], review = [];
         for (const x of d) {
           if (part === "footer" && x.op === "+" && ALLOWED_ADDED_FOOTER.includes(x.line)) allowed.push({ ...x, why: "허용(2) 푸터 팀 소개·채용" });
-          else if (part === "footer" && x.op === "-" && x.line === "logo.png") review.push({ ...x, why: "허용 목록 밖: 시안 로고 자리표시 글자를 실제 로고 이미지(logo-h64.png)로 바꿈. 리더 판단 필요" }); // 이미지 이름: logo.png(시안 자리표시 글자), logo-h64.png
+          else if (part === "footer" && x.op === "-" && x.line === "logo.png") allowed.push({ ...x, why: "허용(3) R-1: 시안 푸터 로고 자리표시 글자를 실제 로고 이미지(logo-h64.png)로 바꿈" }); // 이미지 이름: logo.png(시안 자리표시 글자), logo-h64.png
           else other.push(x);
         }
         const key = `${hash}@${w}:${part}`;
