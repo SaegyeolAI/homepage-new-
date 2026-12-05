@@ -90,7 +90,7 @@ add("index.html 인라인 스크립트 0, theme-boot.js 는 CSP meta 뒤·스타
   await site.harvest(page);
 }
 
-// 4) 로고 (1.4): 모드마다 보이는 로고가 한 장씩(머리·푸터), 다크는 logo-white-h64.png(투명)
+// 4) 로고 (1.4): 모드마다 보이는 로고가 한 장씩(머리·푸터), 다크는 투명 흰 로고. 이미지 이름: logo-white-h64.png
 const logoRows = [];
 for (const theme of ["light", "dark"]) {
   const { page } = await themedPage(theme);
