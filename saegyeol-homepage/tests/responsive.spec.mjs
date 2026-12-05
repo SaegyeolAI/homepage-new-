@@ -1,5 +1,5 @@
 // 반응형 시험 (acceptance "반응형", QA 18 확인 기준): 화면 7개 × 390~1440 10px 간격 + 783·784 에서 가로 넘침 0건,
-// 783px 에서 #checks 카드 배치, 784px 에서 표 배치.
+// 783px 에서 #checks 카드 배치, 784px 에서 표 배치. HP-FE-02: 라이트·다크 두 모드에서 모두 봅니다(DSN-20261205-01 1.8).
 import path from "node:path";
 import { openSite, save, summary, EVIDENCE } from "./common.mjs";
 
@@ -9,10 +9,15 @@ for (let w = 390; w <= 1440; w += 10) widths.push(w);
 widths.push(783, 784);
 widths.sort((a, b) => a - b);
 
+const THEMES = ["light", "dark"];
 const site = await openSite();
 const checks = [];
 const overflow = [];
-const page = await site.page({ viewport: { width: 1440, height: 900 } });
+const applied = [];
+for (const theme of THEMES) {
+const ctx = await site.context({ viewport: { width: 1440, height: 900 } });
+await ctx.addInitScript((t) => { try { if (location.protocol === "http:") localStorage.setItem("saegyeol-theme-v3", t); } catch { /* about:blank */ } }, theme);
+const page = await ctx.newPage();
 for (const s of SCREENS) {
   await site.goto(page, s);
   for (const w of widths) {
@@ -30,10 +35,13 @@ for (const s of SCREENS) {
       }
       return { sw: d.scrollWidth, cw: d.clientWidth, wide };
     });
-    if (r.sw > r.cw) overflow.push({ screen: s, width: w, ...r });
+    if (r.sw > r.cw) overflow.push({ theme, screen: s, width: w, ...r });
   }
+  applied.push({ theme, s, attr: await page.evaluate(() => document.documentElement.getAttribute("data-theme")) });
 }
-checks.push({ id: `가로 넘침 0건 (화면 7 × 폭 ${widths.length}개)`, pass: overflow.length === 0, detail: overflow.slice(0, 20) });
+}
+checks.push({ id: `가로 넘침 0건 (화면 7 × 폭 ${widths.length}개 × 모드 2)`, pass: overflow.length === 0 && applied.every((a) => a.attr === a.theme), detail: { overflow: overflow.slice(0, 20), applied: applied.filter((a) => a.attr !== a.theme) } });
+const page = await site.page({ viewport: { width: 1440, height: 900 } });
 
 const layout = {};
 for (const w of [783, 784]) {

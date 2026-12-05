@@ -6,7 +6,7 @@ import { startServer } from "./serve.mjs";
 import { launch, newContext, collectCsp } from "./harness.mjs";
 
 export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const EVIDENCE = process.env.EVIDENCE_DIR || "/home/claude/homepage-work/fe-evidence-HP-FE-01";
+export const EVIDENCE = process.env.EVIDENCE_DIR || "/home/claude/homepage-work/fe-evidence-HP-FE-02";
 export const BOARDS = process.env.BOARDS_DIR || "/mnt/user-data/outputs/homepage-v2-draft";
 export const CS_MAIL_BOARD = "contactsaegyeol@saegyeol.ai.kr";
 
