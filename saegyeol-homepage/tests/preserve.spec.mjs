@@ -94,8 +94,11 @@ add("server.js diff 가 helmet CSP 지시어 줄, BE-10 상한 줄, BE-04·HP-BE
 // P-05, P-06
 const mailtoImpl = impl.links.filter((l) => l.href.startsWith("mailto:") && !l.href.includes("watson"));
 const csTexts = Object.values(impl.mailText).flat().filter((m) => !m.startsWith("watson"));
-add("P-05·P-06 CS 메일 mailto·글자가 모두 links.csMail, mailto:contact@ 1개 이상",
-  mailtoImpl.every((l) => l.href === `mailto:${links.csMail}`) && csTexts.every((m) => m === links.csMail) && mailtoImpl.some((l) => l.href === "mailto:contact@saegyeol.ai.kr"),
+// 대표 결정으로 바뀐 보존 항목(2026-12-05 15:54, DSN-20261205-01 F-8): CS 메일 기대값이 기준선 contact@ 에서 contactsaegyeol@ 로 바뀜.
+// 기준선 mailto 는 기록만 하고, 구현본은 새 기대값과 비교합니다. 보호책임자 watson@ 은 범위 밖이라 그대로 뺍니다.
+const CS_MAIL_EXPECT = "contactsaegyeol@saegyeol.ai.kr";
+add("P-05·P-06 CS 메일 mailto·글자가 모두 links.csMail = contactsaegyeol@ (대표 결정 2026-12-05 15:54 로 contact@ 에서 바뀜), mailto 1개 이상, contact@ 0건",
+  links.csMail === CS_MAIL_EXPECT && mailtoImpl.length > 0 && mailtoImpl.every((l) => l.href === `mailto:${CS_MAIL_EXPECT}`) && csTexts.length > 0 && csTexts.every((m) => m === CS_MAIL_EXPECT) && !impl.links.some((l) => l.href === "mailto:contact@saegyeol.ai.kr"),
   base.links.filter((l) => l.href.startsWith("mailto:")).map((l) => l.href), { mailto: [...new Set(mailtoImpl.map((l) => l.href))], texts: [...new Set(csTexts)] });
 // P-07a, P-10. 대표 결정으로 바뀐 보존 항목(2026-12-05 15:54, DSN-20261205-01 F-6): P-07b(두 번째 팀원 노션 링크)는 삭제되어 검사에서 뺌.
 // 대신 그 링크가 구현본에 0건인지 아래 "P-07b 삭제" 검사로 확인합니다(기준선 baseline.json 의 링크 주소를 읽어 비교).

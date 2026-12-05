@@ -2,9 +2,9 @@
 // 대표 결정이 나면 이 파일의 값만 바꿉니다. 화면의 모든 CS 메일 글자와 mailto 는 csMail 한 값에서 읽습니다.
 
 export const links = {
-  // PENDING 대표 결정 2 (QA-HP-20261204-04): 지금 동작 contact@ 유지. 시안 글자 contactsaegyeol@ 로 바꿀지는 대표 결정 대기.
-  // P-05, P-06. 문의 양식이 실제로 보내는 주소는 api/_utils.js CONTACT_RECIPIENT 이며 FE 범위 밖입니다(9장 BE-04).
-  csMail: "contact@saegyeol.ai.kr",
+  // 대표 결정 2026-12-05 15:54 (DSN-20261205-01 F-8, QA-HP-20261204-04): CS 메일 화면 표기를 contactsaegyeol@ 로 바꿈.
+  // P-05, P-06. 문의 양식 수신 주소 기본값(api/_utils.js, server.js DEFAULT_RECIPIENT, BE-04)과 같은 값입니다.
+  csMail: "contactsaegyeol@saegyeol.ai.kr",
   // P-14, QA-HP-20261204-24: 보안 및 악용 신고 주소 (시안대로 mailto)
   abuseMail: "watson@saegyeol.ai.kr",
   // P-10

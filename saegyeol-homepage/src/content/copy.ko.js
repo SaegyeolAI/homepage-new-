@@ -5,7 +5,7 @@ import { UPLOAD_LIMIT_LABEL as LIM } from "./limits.js";
 
 // 대표 결정 대기 자리 (명세 ADR-10 표). 값은 모두 "지금 동작 유지" 기본값입니다.
 export const PENDING = [
-  { key: "links.csMail", value: "contact@saegyeol.ai.kr (links.js)", basis: "대표 결정 2, QA-HP-20261204-04. 시안 글자 contactsaegyeol@ 와 다름" },
+  { key: "links.csMail", value: "contactsaegyeol@saegyeol.ai.kr (links.js, 시안 글자와 같음)", basis: "대표 결정 2026-12-05 15:54 (확정, DSN-20261205-01 F-8). 이전 근거: 대표 결정 2, QA-HP-20261204-04" },
   { key: "home.steps.title", value: "소유권이 확인된 서비스만 안전하게 점검합니다.", basis: "QA-HP-20261204-03" },
   { key: "home.hero.cta.primary", value: "여울 살펴보기", basis: "QA-HP-20261204-22" },
   { key: "home.company.title", value: "새결은 레드티밍과 모의해킹을 하는 보안 스타트업입니다.", basis: "QA-HP-20261204-22" },
