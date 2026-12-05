@@ -1,6 +1,7 @@
 // 홈페이지 빌드 (명세 ADR-4, ADR-7, ADR-8, ADR-9).
 // src/main.jsx → public/app.js (esbuild 한 파일, React 포함), src/styles/index.css → public/styles.css,
 // Pretendard 부분 글꼴(scripts/subset_fonts.py, 수정판 이름 SaegyeolText) → public/fonts/, logo.png → logo-h64.png, src/index.html → public/index.html. 이미지 이름: logo.png, logo-h64.png
+// 다크 로고: src/assets/symbol-white.png → public/logo-white-h64.png (DSN-20261205-01 F-3). 이미지 이름: symbol-white.png, logo-white-h64.png
 // 도구는 작업 환경의 /opt/npm-tools/node_modules 를 씁니다. package.json·lock 은 바꾸지 않습니다.
 // 같은 커밋에서 두 번 돌려도 public/ 결과가 같도록(sha256 동일) 시각·임의값을 넣지 않습니다.
 // 사용: node scripts/build.mjs [--log <빌드 로그 JSON 경로>]
@@ -92,6 +93,12 @@ const stylesCss = Buffer.from(fontFace + Buffer.from(css.outputFiles[0].contents
 
 // 4) 이미지: 이미지 이름: logo-h64.png (헤더·푸터 표시용, 원본 logo.png 를 64px 로 줄임). 원본 logo.png 는 그대로 둠
 const logoH64 = await sharp(path.join(PUB, "logo.png")).resize({ height: 64 }).png({ compressionLevel: 9, palette: true }).toBuffer(); // 이미지 이름: logo.png → logo-h64.png
+// 이미지 이름: logo-white-h64.png (다크 머리·푸터 로고, DSN-20261205-01 1.4). 원본 symbol-white.png(160×159 투명, handoff/insta/symbol_white.png 사본)를
+// (이미지 이름: logo-h64.png 기준) 48px 로 줄이고 사방 8px 투명 여백을 둬 64×64 로 맞춤. logo-h64.png 안 원 지름(약 73%)과 보이는 크기를 맞추려는 값
+const logoWhiteH64 = await sharp(path.join(SRC, "assets", "symbol-white.png")) // 이미지 이름: symbol-white.png
+  .resize({ width: 48, height: 48, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  .png({ compressionLevel: 9 }).toBuffer(); // 이미지 이름: logo-white-h64.png
 
 // 5) index.html
 const regular = fontInfo.files.find((f) => f.weight === 400).file;
@@ -107,10 +114,11 @@ const html = htmlTemplate
 fs.writeFileSync(path.join(PUB, "app.js"), appJs);
 fs.writeFileSync(path.join(PUB, "styles.css"), stylesCss);
 fs.writeFileSync(path.join(PUB, "logo-h64.png"), logoH64); // 이미지 이름: logo-h64.png
+fs.writeFileSync(path.join(PUB, "logo-white-h64.png"), logoWhiteH64); // 이미지 이름: logo-white-h64.png
 fs.writeFileSync(path.join(PUB, "index.html"), html);
 
 // 빌드 로그: 도구 버전, 파일별 바이트·gzip 바이트
-const files = ["index.html", "app.js", "styles.css", "logo-h64.png", ...fontInfo.files.map((f) => `fonts/${f.file}`)].map((rel) => { // 이미지 이름: logo-h64.png
+const files = ["index.html", "app.js", "styles.css", "logo-h64.png", "logo-white-h64.png", ...fontInfo.files.map((f) => `fonts/${f.file}`)].map((rel) => { // 이미지 이름: logo-h64.png, logo-white-h64.png
   const buf = fs.readFileSync(path.join(PUB, rel));
   return { file: rel, bytes: buf.length, gzip: gz(buf), sha256: crypto.createHash("sha256").update(buf).digest("hex") };
 });

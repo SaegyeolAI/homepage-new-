@@ -9,6 +9,10 @@
 .brand { grid-area: brand; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; height: 60px; text-decoration: none; color: var(--c-text); justify-self: start; }
 .brand:hover { color: var(--c-text); }
 .logo { width: 32px; height: 32px; }
+/* 로고 두 장 중 모드에 맞는 한 장만 (DSN-20261205-01 1.4) */
+.logo-dark { display: none; }
+[data-theme="dark"] .logo-light { display: none; }
+[data-theme="dark"] .logo-dark { display: block; }
 .brand-name { font-size: 17px; font-weight: 700; color: var(--c-text); }
 .hd-toggle {
   grid-area: toggle; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;

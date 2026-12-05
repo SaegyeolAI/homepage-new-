@@ -9,10 +9,20 @@ import { ROUTE_SCREEN } from "./hooks.js";
 
 // 이미지 이름: logo-h64.png (헤더·푸터 로고, 원본 logo.png 를 빌드가 64px 로 줄인 파일)
 const LOGO_SRC = "/logo-h64.png"; // 이미지 이름: logo-h64.png
+// 이미지 이름: logo-white-h64.png (다크 화면 로고, 흰 심볼 symbol-white.png 를 빌드가 64px 로 만든 투명 파일. DSN-20261205-01 1.4)
+const LOGO_WHITE_SRC = "/logo-white-h64.png"; // 이미지 이름: logo-white-h64.png
 
+// 두 장을 같이 두고 CSS 로 한 장만 보입니다(JS 로 src 를 바꾸면 첫 그림에서 깜빡임). 안 보이는 쪽은 display:none 이라
+// 읽기 프로그램에도 한 장만 읽힙니다. 그래서 대체 글은 두 장에 같은 값을 둡니다(어느 모드에서도 한 번만 읽힘).
 function Logo({ alt = "" }) {
-  // 이미지 이름: logo-h64.png (원본 logo.png 축소)
-  return <img className="logo" src={LOGO_SRC} width="32" height="32" alt={alt} />;
+  return (
+    <>
+      {/* 이미지 이름: logo-h64.png (라이트) */}
+      <img className="logo logo-light" src={LOGO_SRC} width="32" height="32" alt={alt} />
+      {/* 이미지 이름: logo-white-h64.png (다크) */}
+      <img className="logo logo-dark" src={LOGO_WHITE_SRC} width="32" height="32" alt={alt} />
+    </>
+  );
 }
 
 const NAV_ITEMS = [
