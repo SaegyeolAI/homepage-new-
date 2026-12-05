@@ -52,8 +52,6 @@ export const common = {
   // DSN-20261205-01 1.6: 눌렀을 때 켜지는 쪽을 말하는 라벨. 켜짐 여부는 aria-pressed
   themeToggle: "다크 모드",
   newWindow: "새 창",
-  placeholderBadge: "자리표시",
-  placeholderLabel: (desc) => `자리표시: ${desc}`,
 };
 
 // 2-1 마무리 CTA
@@ -195,8 +193,9 @@ export const yeoul = {
     title: "웹서비스 취약점 점검부터 수정 방법까지, 한국어 보고서로 제공합니다.",
     lead: "AI 코딩 도구로 서비스를 만드는 팀을 위해 설계했습니다. 보고서의 수정 요청문을 AI 코딩 도구에 그대로 붙여 넣으십시오. 수정할 위치와 수정 후 검증 방법이 함께 들어 있습니다.",
     cta: { primary: "점검 문의", secondary: "점검 흐름 보기" },
-    shotFile: "yeoul-consent-s07.png", // 이미지 이름: yeoul-consent-s07.png (자리표시, 파일 이름은 가칭)
-    shotDesc: "S-07 점검 전 동의 화면. 연습용 서비스 기준 화면만 씁니다.",
+    shotFile: "yeoul-consent-s07.png", // 이미지 이름: yeoul-consent-s07.png
+    // 이미지 이름: yeoul-consent-s07.png 의 대체 글(alt, 명세 HP-FE-03 4.5)
+    shotDesc: "여울 점검 전 동의 화면. 점검할 주소, 실행할 점검 항목 네 가지, 요청량 상한이 보입니다. 연습용 서비스 기준입니다.",
     shotNote: "연습용 서비스로 구성한 예시 화면입니다.",
   },
   flow: {
@@ -258,10 +257,10 @@ export const yeoul = {
   report: {
     title: "보고서는 전문가용과 비전문가용으로 나뉩니다.",
     cards: [
-      // 이미지 이름: yeoul-report-expert.png (자리표시)
-      ["yeoul-report-expert.png", "전문가용 보고서 화면. 연습용 서비스 결과만 씁니다.", "전문가용 보고서", "개발자를 위한 보고서입니다. 문제별 판정, 결함 유형, 요청 경로, 노출 정보의 종류(값 전체 마스킹), 한 줄 재현 절차, 원인과 수정 원칙을 담습니다."], // 이미지 이름: yeoul-report-expert.png (자리표시)
-      // 이미지 이름: yeoul-report-nonexpert.png (자리표시)
-      ["yeoul-report-nonexpert.png", "비전문가용 보고서 화면. 연습용 서비스 결과만 씁니다.", "비전문가용 보고서", "코드를 직접 다루지 않는 분을 위한 보고서입니다. 무슨 문제인지, 급한 정도(지금 바로, 이번 주), 드러난 데이터의 종류, AI 코딩 도구에 붙여 넣을 수정 요청문을 담습니다."], // 이미지 이름: yeoul-report-nonexpert.png (자리표시)
+      // [이미지 이름, 대체 글(alt, 명세 HP-FE-03 4.5), 카드 제목, 카드 본문]. 이미지 이름: yeoul-report-expert.png
+      ["yeoul-report-expert.png", "여울 전문가용 보고서 화면. 결함 유형, 요청 경로, 노출 정보의 종류(값 전체 마스킹), 재현 절차, 원인, 수정 원칙이 보입니다.", "전문가용 보고서", "개발자를 위한 보고서입니다. 문제별 판정, 결함 유형, 요청 경로, 노출 정보의 종류(값 전체 마스킹), 한 줄 재현 절차, 원인과 수정 원칙을 담습니다."], // 이미지 이름: yeoul-report-expert.png
+      // 이미지 이름: yeoul-report-nonexpert.png (alt 는 변경표 A3 최종값 = 명세 4.5)
+      ["yeoul-report-nonexpert.png", "비전문가용 보고서 화면. 급한 정도 '지금 바로', 드러난 데이터의 종류, AI 코딩 도구에 붙여 넣는 수정 요청문과 복사 버튼이 보입니다.", "비전문가용 보고서", "코드를 직접 다루지 않는 분을 위한 보고서입니다. 무슨 문제인지, 급한 정도(지금 바로, 이번 주), 드러난 데이터의 종류, AI 코딩 도구에 붙여 넣을 수정 요청문을 담습니다."], // 이미지 이름: yeoul-report-nonexpert.png
     ],
     promptParts: [
       ["수정 요청문 구성", "문제가 발생한 경로와 요청, 수정 후 기대 동작, 변경하지 말아야 할 부분, 유사 지점 점검 지시, 자체 검증 방법이 들어갑니다."],

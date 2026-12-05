@@ -1,17 +1,11 @@
-// 이미지 자리표시와 브라우저 창 틀 (gen_boards.py placeholder(), browser()).
-// 들어갈 이미지 파일이 아직 없어 시안처럼 자리표시를 그립니다. fname 이 들어갈 이미지 이름입니다.
-import { Icon } from "./icons.jsx";
-import { common } from "../content/copy.ko.js";
-
-// height: ph-200-240(보고서 카드), ph-280-380(여울 히어로)
-export function Placeholder({ fname, desc, height }) {
+// 제품 화면 그림과 브라우저 창 틀 (gen_boards.py browser()).
+// 여울 실제 화면 3장(HP-FE-03)은 Screenshot 으로 넣습니다. 이미지 이름: yeoul-consent-s07.png, yeoul-report-expert.png, yeoul-report-nonexpert.png
+// src 는 public/ 의 파일 이름, alt 는 copy.ko.js 에서만 받습니다. width·height 속성으로 자리를 먼저 잡아 CLS 를 막습니다.
+// priority: 첫 화면 그림이면 eager + fetchpriority high, 아니면 lazy. 다크에서도 filter 를 쓰지 않습니다(디자인 명세 1.4).
+export function Screenshot({ src, alt, width, height, priority = false }) {
   return (
-    <div role="img" aria-label={common.placeholderLabel(desc)} className={`ph ${height}`}>
-      <Icon name="image" size={28} tone="reef" />
-      <span className="ph-badge">{common.placeholderBadge}</span>
-      <span className="ph-file">{fname}</span>
-      <span className="ph-desc">{desc}</span>
-    </div>
+    <img className="shot" src={`/${src}`} alt={alt} width={width} height={height}
+      loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" />
   );
 }
 

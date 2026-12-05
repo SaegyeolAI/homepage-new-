@@ -2,7 +2,7 @@
 import { Icon } from "../ds/icons.jsx";
 import { Card, Badge, FlexRow, TwoCol } from "../ds/layout.jsx";
 import { H2, H3, Text, Caption, Keep } from "../ds/text.jsx";
-import { Placeholder } from "../ds/media.jsx";
+import { BrowserFrame, Screenshot } from "../ds/media.jsx";
 import { Button } from "../ds/button.jsx";
 import { yeoul } from "../content/copy.ko.js";
 
@@ -136,6 +136,8 @@ export function VerdictRules() {
 }
 
 // 4-7 보고서
+// public/ 그림 크기(빌드 결과, repo.spec R-IMG-1 이 지킴). 이미지 이름: yeoul-report-expert.png, yeoul-report-nonexpert.png
+const SHOT_SIZE = { "yeoul-report-expert.png": [1440, 880], "yeoul-report-nonexpert.png": [1440, 1825] }; // 이미지 이름: yeoul-report-expert.png, yeoul-report-nonexpert.png
 export function ReportSection() {
   const R = yeoul.report;
   return (
@@ -143,8 +145,8 @@ export function ReportSection() {
       <H2 className="mb-32">{R.title}</H2>
       <FlexRow basis={400} items={R.cards.map(([fname, desc, title, body]) => [fname, (
         <Card pad={20} full>
-          {/* 이미지 이름: yeoul-report-expert.png, yeoul-report-nonexpert.png (자리표시, fname) */}
-          <Placeholder fname={fname} desc={desc} height="ph-report" />
+          {/* 이미지 이름: yeoul-report-expert.png(1440×880), yeoul-report-nonexpert.png(1440×1825). 실제 화면, lazy (명세 HP-FE-03 4.4) */}
+          <BrowserFrame><Screenshot src={fname} alt={desc} width={SHOT_SIZE[fname][0]} height={SHOT_SIZE[fname][1]} /></BrowserFrame>
           <div className="sp-20" />
           <H3>{title}</H3>
           <Text size="s15" tone="reef">{body}</Text>

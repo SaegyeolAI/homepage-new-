@@ -1,6 +1,7 @@
 // 홈페이지 빌드 (명세 ADR-4, ADR-7, ADR-8, ADR-9).
 // src/main.jsx → public/app.js (esbuild 한 파일, React 포함), src/styles/index.css → public/styles.css,
 // Pretendard 부분 글꼴(scripts/subset_fonts.py, 수정판 이름 SaegyeolText) → public/fonts/, logo.png → logo-h64.png, src/index.html → public/index.html. 이미지 이름: logo.png, logo-h64.png
+// 여울 실제 화면: src/assets/screens/*.png → public/ 같은 이름 1440 폭(HP-FE-03). 이미지 이름: yeoul-consent-s07.png, yeoul-report-nonexpert.png, yeoul-report-expert.png
 // 다크 로고: src/assets/symbol-white.png → public/logo-white-h64.png, 첫 그림 테마: src/theme-boot.js → public/theme-boot.js (DSN-20261205-01 F-3, F-4). 이미지 이름: symbol-white.png, logo-white-h64.png
 // 도구는 작업 환경의 /opt/npm-tools/node_modules 를 씁니다. package.json·lock 은 바꾸지 않습니다.
 // 같은 커밋에서 두 번 돌려도 public/ 결과가 같도록(sha256 동일) 시각·임의값을 넣지 않습니다.
@@ -100,6 +101,24 @@ const logoWhiteH64 = await sharp(path.join(SRC, "assets", "symbol-white.png")) /
   .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } })
   .png({ compressionLevel: 9 }).toBuffer(); // 이미지 이름: logo-white-h64.png
 
+// 4-0) 여울 실제 화면 3장 (명세 HP-FE-03 4.2, 4.3). 원본 src/assets/screens/*.png(real-screens/ 바이트 그대로 사본, 1888 폭 2배 캡처)을
+// 가로 1440 PNG 로 줄여 public/ 같은 이름으로 둡니다. 글자가 많은 화면이라 손실 압축은 쓰지 않습니다. 메타데이터는 넣지 않습니다(withMetadata 호출 없음).
+// 자르기는 S-07 만, 원본 2배 px 기준. 근거(원본 PIL 행 검사, 명세 4.2):
+//   top 300: 0~291행은 대상 주소와 단계 표시줄("끝남 / 지금 / 기다리는 중", v5.0 7.2 금지 어휘), 292~349행은 가로 전체 한 색이라 300행에서 자르면 제목 "점검 전 동의"부터 시작
+//   height 1340 (y 300~1639): "점검 대상" 카드 아래 테두리 1611~1612행, 다음 카드 위 테두리 1650행, 1616~1647행 한 색. 1640행에서 잘라 다음 카드 0화소
+const SCREEN_SHOTS = [
+  { name: "yeoul-consent-s07.png", extract: { left: 0, top: 300, width: 1888, height: 1340 } }, // 이미지 이름: yeoul-consent-s07.png (1440×1022)
+  { name: "yeoul-report-nonexpert.png", extract: null }, // 이미지 이름: yeoul-report-nonexpert.png (자르지 않음, 1440×1825)
+  { name: "yeoul-report-expert.png", extract: null }, // 이미지 이름: yeoul-report-expert.png (자르지 않음, 1440×880)
+];
+const SCREEN_WIDTH = 1440;
+const screenShots = [];
+for (const s of SCREEN_SHOTS) {
+  let img = sharp(path.join(SRC, "assets", "screens", s.name)); // 이미지 이름: src/assets/screens/<위 SCREEN_SHOTS 이름>
+  if (s.extract) img = img.extract(s.extract);
+  screenShots.push([s.name, await img.resize({ width: SCREEN_WIDTH }).png({ compressionLevel: 9, palette: true }).toBuffer()]);
+}
+
 // 4-1) 첫 그림 테마 스크립트 (CSP script-src 'self' 라 인라인 대신 같은 출처 파일).
 // 주소창 색 자리표시 두 개를 tokens.css 의 --c-theme-color 값(:root 라이트, [data-theme="dark"] 다크)으로 바꿉니다. 색 원본은 tokens.css 한 곳
 const tokensCss = fs.readFileSync(path.join(SRC, "styles", "tokens.css"), "utf8");
@@ -135,11 +154,12 @@ fs.writeFileSync(path.join(PUB, "app.js"), appJs);
 fs.writeFileSync(path.join(PUB, "styles.css"), stylesCss);
 fs.writeFileSync(path.join(PUB, "logo-h64.png"), logoH64); // 이미지 이름: logo-h64.png
 fs.writeFileSync(path.join(PUB, "logo-white-h64.png"), logoWhiteH64); // 이미지 이름: logo-white-h64.png
+for (const [name, buf] of screenShots) fs.writeFileSync(path.join(PUB, name), buf); // 이미지 이름: yeoul-consent-s07.png, yeoul-report-nonexpert.png, yeoul-report-expert.png
 fs.writeFileSync(path.join(PUB, "theme-boot.js"), themeBoot);
 fs.writeFileSync(path.join(PUB, "index.html"), html);
 
 // 빌드 로그: 도구 버전, 파일별 바이트·gzip 바이트
-const files = ["index.html", "app.js", "theme-boot.js", "styles.css", "logo-h64.png", "logo-white-h64.png", ...fontInfo.files.map((f) => `fonts/${f.file}`)].map((rel) => { // 이미지 이름: logo-h64.png, logo-white-h64.png
+const files = ["index.html", "app.js", "theme-boot.js", "styles.css", "logo-h64.png", "logo-white-h64.png", ...SCREEN_SHOTS.map((s) => s.name), ...fontInfo.files.map((f) => `fonts/${f.file}`)].map((rel) => { // 이미지 이름: logo-h64.png, logo-white-h64.png, yeoul-consent-s07.png, yeoul-report-nonexpert.png, yeoul-report-expert.png
   const buf = fs.readFileSync(path.join(PUB, rel));
   return { file: rel, bytes: buf.length, gzip: gz(buf), sha256: crypto.createHash("sha256").update(buf).digest("hex") };
 });

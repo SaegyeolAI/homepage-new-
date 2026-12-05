@@ -11,6 +11,8 @@ export const EVIDENCE = process.env.EVIDENCE_DIR || "/home/claude/homepage-work/
 export const BASELINE_SITE = process.env.BASELINE_SITE || "/home/claude/homepage-work/fe-evidence-HP-FE-01/baseline-site";
 export const BOARDS = process.env.BOARDS_DIR || "/mnt/user-data/outputs/homepage-v2-draft";
 export const CS_MAIL_BOARD = "contactsaegyeol@saegyeol.ai.kr";
+// 여울 실제 화면 원본 폴더(HP-FE-03 4.6, repo.spec R-IMG-2). 경로가 없으면 R-IMG-2 는 실패로 셉니다
+export const REAL_SCREENS = process.env.REAL_SCREENS_DIR || "/home/claude/homepage-work/real-screens";
 
 export async function openSite() {
   const srv = await startServer({ root: path.join(SITE, "public"), vercel: path.join(SITE, "vercel.json") });

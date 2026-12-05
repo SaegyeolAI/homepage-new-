@@ -105,19 +105,7 @@
   .btn-fm { width: auto; justify-content: flex-start; }
 }
 
-/* ---- 자리표시·브라우저 틀 ---- */
-.ph {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px;
-  text-align: center; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 8px;
-}
-.ph-hero { height: 280px; }
-.ph-report { height: 200px; }
-@media (min-width: 784px) { .ph-hero { height: 380px; } .ph-report { height: 240px; } }
-.ph-badge { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--c-link); background: var(--c-tint); padding: 2px 8px; border-radius: 9999px; }
-/* 다크에서 .ph-badge 는 링크색 대신 본문색(네이비 호버 면 위 링크색 4.45 미달, DSN-20261205-01 1.4) */
-[data-theme="dark"] .ph-badge { color: var(--c-text); }
-.ph-file { font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--c-text); }
-.ph-desc { font-size: 13px; line-height: 20px; color: var(--c-text-muted); max-width: 420px; }
+/* ---- 브라우저 틀 (.ph 묶음은 HP-FE-03 실제 화면 배치로 삭제) ---- */
 .bw { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: var(--c-surface); box-shadow: var(--c-shadow); }
 .bw-bar { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 16px; background: var(--c-sub); border-bottom: 1px solid var(--c-line); }
 .bw-dots { display: flex; gap: 8px; }

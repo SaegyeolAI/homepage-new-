@@ -202,6 +202,9 @@
 .pricing-b { width: 100%; }
 @media (min-width: 784px) { .pricing { padding: 48px; } .pricing-b { width: auto; } }
 
+/* ---- 여울 실제 화면 (HP-FE-03 4.4): 비율대로, 다크에서도 filter 없음(디자인 명세 1.4). 감싸는 .bw 는 라이트 고정 틀 ---- */
+.shot { display: block; width: 100%; height: auto; }
+
 /* ---- 자주 묻는 질문 ---- */
 .faq { max-width: 880px; border-bottom: 1px solid var(--c-line); }
 .faq-i { padding: 24px 0; border-top: 1px solid var(--c-line); }

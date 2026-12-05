@@ -63,6 +63,10 @@ const COPY_CHANGES = [
   { no: "C3", screens: ["home"], before: ["확정된 문제마다 조치 시급도와, AI 코딩 도구에 그대로 붙여 넣을 수정 요청문을 정리해 드립니다."], after: ["확정된 문제마다 급한 정도와 AI 코딩 도구에 그대로 붙여 넣을 수정 요청문을 정리해 드립니다."] },
   { no: "C4", screens: ["faq"], before: ["응답 본문은 마스킹 사본으로만 저장하거나, 아예 저장하지 않도록 점검 전에 선택할 수 있습니다. 보고서에도 마스킹된 값만 표시됩니다."], after: ["응답 본문은 마스킹된 사본으로만 저장하거나, 아예 저장하지 않도록 점검 전에 선택할 수 있습니다. 보고서에는 어떤 정보가 드러났는지 종류만 나오고, 값은 전체를 마스킹합니다."] },
 ];
+// (6) HP-FE-03 4.4: 여울 화면의 자리표시 3개(배지 글자, 파일 이름, 설명)가 실제 화면 img 로 바뀌어 시안 쪽 글자가 사라짐(시안 쪽 "-" 줄만).
+// 비전문가용 자리표시 설명은 변경표 A3 줄이라 (5)에서 셉니다. 이미지 이름: yeoul-consent-s07.png, yeoul-report-expert.png, yeoul-report-nonexpert.png
+const SHOT_REMOVED = ["자리표시", "yeoul-consent-s07.png", "yeoul-report-expert.png", "yeoul-report-nonexpert.png", // 이미지 이름: yeoul-consent-s07.png, yeoul-report-expert.png, yeoul-report-nonexpert.png
+  "S-07 점검 전 동의 화면. 연습용 서비스 기준 화면만 씁니다.", "전문가용 보고서 화면. 연습용 서비스 결과만 씁니다."];
 const changeNo = (hash, x) => {
   const hit = COPY_CHANGES.find((c) => c.screens.includes(hash) && (x.op === "-" ? c.before : c.after).includes(x.line));
   return hit ? hit.no : null;
@@ -95,6 +99,7 @@ try {
           if (part === "footer" && x.op === "+" && ALLOWED_ADDED_FOOTER.includes(x.line)) allowed.push({ ...x, why: "허용(2) 푸터 팀 소개" });
           else if (part === "footer" && x.op === "-" && x.line === "logo.png") allowed.push({ ...x, why: "허용(3) R-1: 시안 푸터 로고 자리표시 글자를 실제 로고 이미지(logo-h64.png)로 바꿈" }); // 이미지 이름: logo.png(시안 자리표시 글자), logo-h64.png
           else if (part === "main" && changeNo(hash, x)) allowed.push({ ...x, why: `허용(5) 문구 변경표 1.3.0 ${changeNo(hash, x)}` });
+          else if (part === "main" && hash === "product" && x.op === "-" && SHOT_REMOVED.includes(x.line)) allowed.push({ ...x, why: "허용(6) HP-FE-03 4.4 자리표시를 여울 실제 화면 img 로 바꿈" });
           else other.push(x);
         }
         const key = `${hash}@${w}:${part}`;

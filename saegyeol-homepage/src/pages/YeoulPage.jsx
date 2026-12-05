@@ -2,7 +2,7 @@
 import { Section, TwoCol } from "../ds/layout.jsx";
 import { H1, H2, Text, Caption } from "../ds/text.jsx";
 import { Button, ButtonRow } from "../ds/button.jsx";
-import { BrowserFrame, Placeholder } from "../ds/media.jsx";
+import { BrowserFrame, Screenshot } from "../ds/media.jsx";
 import { ClosingCTA } from "../domain/chrome.jsx";
 import { FlowList, PrepList, ChecksTable, LimitsBlock, VerdictRules, ReportSection, RecheckSection, PricingCard } from "../domain/yeoul.jsx";
 import { yeoul, SITE_FLAGS } from "../content/copy.ko.js";
@@ -24,8 +24,8 @@ function Hero() {
         )}
         right={(
           <>
-            {/* 이미지 이름: yeoul-consent-s07.png (자리표시, 파일 이름은 가칭) */}
-            <BrowserFrame><Placeholder fname={H.shotFile} desc={H.shotDesc} height="ph-hero" /></BrowserFrame>
+            {/* 이미지 이름: yeoul-consent-s07.png (S-07 실제 화면, 1440×1022, 첫 화면 그림이라 eager·fetchpriority high. 명세 HP-FE-03 4.4) */}
+            <BrowserFrame><Screenshot src={H.shotFile} alt={H.shotDesc} width={1440} height={1022} priority /></BrowserFrame>
             <Caption className="mt-12">{H.shotNote}</Caption>
           </>
         )} />

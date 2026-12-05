@@ -17,7 +17,7 @@ async function throttled(width, height) {
   const ctx = await site.context({ viewport: { width, height } });
   await ctx.addInitScript(() => {
     window.__lcp = 0; window.__cls = 0; window.__ev = [];
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__lcp = e.startTime; window.__lcpEl = e.element ? `${e.element.tagName.toLowerCase()}${e.element.className ? "." + String(e.element.className).split(" ")[0] : ""}` : null; } }).observe({ type: "largest-contentful-paint", buffered: true });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__ev.push({ name: e.name, duration: e.duration }); }).observe({ type: "event", durationThreshold: 16, buffered: true });
   });
@@ -44,6 +44,7 @@ for (const [w, h] of VIEWPORTS) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1500);
       const lcp = await page.evaluate(() => window.__lcp);
+      const lcpEl = await page.evaluate(() => window.__lcpEl);
       // 끝까지 스크롤한 뒤 CLS
       await page.evaluate(async () => {
         for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 50)); }
@@ -53,7 +54,7 @@ for (const [w, h] of VIEWPORTS) {
       const imgs = transfer.filter((x) => (x.mime || "").startsWith("image/")).reduce((a, x) => a + x.bytes, 0);
       const total = transfer.reduce((a, x) => a + x.bytes, 0);
       const external = transfer.filter((x) => x.url && !x.url.startsWith(site.origin)).length;
-      rows.push({ screen: s, viewport: `${w}x${h}`, run, lcp: Math.round(lcp), cls: Number(cls.toFixed(4)), imageBytes: imgs, transferBytes: total, externalRequests: external, wallMs: Date.now() - t0, files: run === 1 ? transfer.map((x) => [x.url && x.url.replace(site.origin, ""), x.bytes]) : undefined });
+      rows.push({ screen: s, viewport: `${w}x${h}`, run, lcp: Math.round(lcp), lcpElement: lcpEl, cls: Number(cls.toFixed(4)), imageBytes: imgs, transferBytes: total, externalRequests: external, wallMs: Date.now() - t0, files: run === 1 ? transfer.map((x) => [x.url && x.url.replace(site.origin, ""), x.bytes]) : undefined });
       await ctx.close();
     }
   }
@@ -91,7 +92,7 @@ const sizes = { jsGzip: gz("app.js"), cssGzip: gz("styles.css"), fontBytes, font
 const table = [];
 for (const [w, h] of VIEWPORTS) for (const s of SCREENS) {
   const rs = rows.filter((r) => r.screen === s && r.viewport === `${w}x${h}`);
-  table.push({ screen: s, viewport: `${w}x${h}`, lcpMedian: median(rs.map((r) => r.lcp)), clsMedian: median(rs.map((r) => r.cls)), imageBytesMedian: median(rs.map((r) => r.imageBytes)), transferMedian: median(rs.map((r) => r.transferBytes)), external: rs.reduce((a, r) => a + r.externalRequests, 0) });
+  table.push({ screen: s, viewport: `${w}x${h}`, lcpMedian: median(rs.map((r) => r.lcp)), clsMedian: median(rs.map((r) => r.cls)), imageBytesMedian: median(rs.map((r) => r.imageBytes)), transferMedian: median(rs.map((r) => r.transferBytes)), lcpElements: [...new Set(rs.map((r) => r.lcpElement))], external: rs.reduce((a, r) => a + r.externalRequests, 0) });
 }
 const inpMed = VIEWPORTS.map(([w, h]) => ({ viewport: `${w}x${h}`, median: median(inp.filter((x) => x.viewport === `${w}x${h}`).map((x) => x.maxDuration)) }));
 
@@ -103,8 +104,9 @@ const checks = [
   { id: "JS gzip 90KB 이하", pass: sizes.jsGzip <= 90 * 1024, detail: sizes.jsGzip },
   { id: "CSS gzip 15KB 이하", pass: sizes.cssGzip <= 15 * 1024, detail: sizes.cssGzip },
   { id: "글꼴 세 굵기 합계 450KB 이하(WOFF)", pass: sizes.fontBytes <= 450 * 1024, detail: sizes.fontBytes },
-  { id: "이미지 화면당 60KB 이하", pass: table.every((t) => t.imageBytesMedian <= 60 * 1024), detail: table.map((t) => [t.screen, t.viewport, t.imageBytesMedian]) },
-  { id: "첫 방문 전송량 600KB 이하", pass: table.every((t) => t.transferMedian <= 600 * 1024), detail: table.map((t) => [t.screen, t.viewport, t.transferMedian]) },
+  // HP-FE-03 4.6 리더 결정: 여울 화면만 실제 화면 3장(약 410KB) 때문에 예산을 따로 둠. 나머지 화면은 그대로
+  { id: "이미지 화면당 60KB 이하 (여울은 450KB, HP-FE-03 실제 화면 3장)", pass: table.every((t) => t.imageBytesMedian <= (t.screen === "product" ? 450 : 60) * 1024), detail: table.map((t) => [t.screen, t.viewport, t.imageBytesMedian]) },
+  { id: "첫 방문 전송량 600KB 이하 (여울은 750KB, HP-FE-03)", pass: table.every((t) => t.transferMedian <= (t.screen === "product" ? 750 : 600) * 1024), detail: table.map((t) => [t.screen, t.viewport, t.transferMedian]) },
   { id: "외부 출처 요청 0건 (route 차단 기록 + CDP)", pass: log.external.length === 0 && table.every((t) => t.external === 0), detail: log.external },
 ];
 save("perf.json", { ...summary("perf", checks), conditions: { RUNS, NET, cpu: 4, cache: "disabled", server: "127.0.0.1 gzip" }, table, inp, sizes, rows });
