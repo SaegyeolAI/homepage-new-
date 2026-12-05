@@ -30,16 +30,17 @@ export function ReportMock() {
           </div>
           <div className="mock-finding">
             <p className="mock-ft">{M.findingTitle}</p>
+            {/* 판정 줄: 제품 S-10 순서(제목 → 판정 줄 → 설명). 배지 둘 모두 badge-confirmed 색(변경표 B10, B11, 디자인 명세 3.2) */}
+            <div className="mock-urg">
+              <Badge kind="confirmed"><Icon name="alert" size={16} tone={null} className="badge-ic" />{M.verdict}</Badge>
+              <Badge kind="confirmed">{M.urgency}</Badge>
+            </div>
             <p className="mock-fb">{M.findingBody}</p>
             <p className="mock-sub">{M.exposed}</p>
             <div className="mock-chips">
               {M.chips.map(([k, v]) => (
                 <span key={k} className="chip">{k}<span className="chip-v">{v}</span></span>
               ))}
-            </div>
-            <div className="mock-urg">
-              <span className="mock-urg-k">{M.urgency}</span>
-              <Badge kind="urgent">{M.urgencyValue}</Badge>
             </div>
           </div>
           <div className="mock-prompt on-dark">
