@@ -85,7 +85,7 @@ export function useTheme() {
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-theme", theme);
-    // 모바일 주소창 색: tokens.css --c-theme-color(라이트 #FFFFFF, 다크 #081A2E)를 읽어 맞춥니다. 색 값은 tokens.css 에만 둡니다
+    // 모바일 주소창 색: tokens.css --c-theme-color(라이트 #FFFFFF, 다크 #081A2E)를 읽어 맞춥니다. 색 값은 tokens.css 에만 둡니다. 첫 그림 때 값은 theme-boot.js 가 먼저 넣고, 여기서는 전환할 때 바꿉니다
     const meta = document.querySelector('meta[name="theme-color"]');
     const color = getComputedStyle(root).getPropertyValue("--c-theme-color").trim();
     if (meta && color) meta.setAttribute("content", color);

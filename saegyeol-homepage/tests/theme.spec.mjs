@@ -62,6 +62,25 @@ for (const [stored, expect] of [["dark", "dark"], ["light", "light"], ["blue", "
   await ctx.close();
 }
 
+// 1-1) 주소창 색 첫 값 (REV-FE-20261205-02 리더 결정): app.js 를 빈 본문으로 바꿔 아예 돌지 않게 하고, theme-boot.js 만으로 meta theme-color 가 저장 모드 값인지 봅니다.
+//      값은 빌드가 tokens.css --c-theme-color 에서 넣으므로 여기서도 tokens.css 에서 읽어 비교합니다.
+const tokensCss = fs.readFileSync(path.join(SITE, "src", "styles", "tokens.css"), "utf8");
+const tokenColor = (sel) => [...tokensCss.matchAll(new RegExp(`${sel.replace(/[[\]"]/g, "\\$&")} \\{[^}]*?--c-theme-color:\\s*(#[0-9A-Fa-f]{6})`, "g"))].map((m) => m[1].toUpperCase());
+const TC = { light: tokenColor(":root")[0], dark: tokenColor('[data-theme="dark"]')[0] };
+const noApp = [];
+for (const [stored, expect] of [["dark", "dark"], ["light", "light"], ["blue", "light"], [null, "light"]]) {
+  const { ctx, page } = await themedPage(stored);
+  await ctx.route(/\/app\.js/, (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+  await page.goto(`${site.origin}/#home`);
+  await page.waitForLoadState("load");
+  const r = await page.evaluate(() => ({ attr: document.documentElement.getAttribute("data-theme"), meta: document.querySelector('meta[name="theme-color"]').getAttribute("content").toUpperCase(), rootEmpty: !document.getElementById("root").firstChild }));
+  noApp.push({ stored, expect, ...r });
+  await site.harvest(page);
+  await ctx.close();
+}
+add(`app.js 막음: 저장값 dark → meta theme-color ${TC.dark}, light·잘못된 값·없음 → ${TC.light} (theme-boot.js 만으로, 값은 tokens.css 에서)`,
+  TC.light === "#FFFFFF" && TC.dark === "#081A2E" && noApp.every((x) => x.rootEmpty && x.attr === x.expect && x.meta === TC[x.expect]), { TC, noApp });
+
 // 2) index.html: 인라인 스크립트 0, theme-boot.js 가 스타일시트 앞, defer 없음 (CSP script-src 'self' 유지)
 const html = fs.readFileSync(path.join(SITE, "public", "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map((m) => ({ attrs: m[1], body: m[2].trim() }));

@@ -100,8 +100,24 @@ const logoWhiteH64 = await sharp(path.join(SRC, "assets", "symbol-white.png")) /
   .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } })
   .png({ compressionLevel: 9 }).toBuffer(); // 이미지 이름: logo-white-h64.png
 
-// 4-1) 첫 그림 테마 스크립트 (CSP script-src 'self' 라 인라인 대신 같은 출처 파일). 원본 그대로 복사
-const themeBoot = fs.readFileSync(path.join(SRC, "theme-boot.js"));
+// 4-1) 첫 그림 테마 스크립트 (CSP script-src 'self' 라 인라인 대신 같은 출처 파일).
+// 주소창 색 자리표시 두 개를 tokens.css 의 --c-theme-color 값(:root 라이트, [data-theme="dark"] 다크)으로 바꿉니다. 색 원본은 tokens.css 한 곳
+const tokensCss = fs.readFileSync(path.join(SRC, "styles", "tokens.css"), "utf8");
+const themeColorIn = (selector) => {
+  // 같은 선택자 블록이 여러 개(:root 크기 토큰, 의미 토큰)라 --c-theme-color 가 든 블록을 찾습니다
+  const found = [];
+  for (let i = tokensCss.indexOf(`${selector} {`); i >= 0; i = tokensCss.indexOf(`${selector} {`, i + 1)) {
+    const m = tokensCss.slice(i, tokensCss.indexOf("}", i)).match(/--c-theme-color:\s*(#[0-9A-Fa-f]{6})\s*;/);
+    if (m) found.push(m[1]);
+  }
+  if (found.length !== 1) throw new Error(`tokens.css: ${selector} 블록의 --c-theme-color(#RRGGBB)가 ${found.length}개`);
+  return found[0];
+};
+const themeBootSrc = fs.readFileSync(path.join(SRC, "theme-boot.js"), "utf8");
+if (!themeBootSrc.includes("__THEME_COLOR_LIGHT__") || !themeBootSrc.includes("__THEME_COLOR_DARK__")) throw new Error("theme-boot.js: 주소창 색 자리표시 없음");
+const themeBoot = Buffer.from(themeBootSrc
+  .replaceAll("__THEME_COLOR_LIGHT__", themeColorIn(":root"))
+  .replaceAll("__THEME_COLOR_DARK__", themeColorIn('[data-theme="dark"]')), "utf8");
 
 // 5) index.html
 const regular = fontInfo.files.find((f) => f.weight === 400).file;
