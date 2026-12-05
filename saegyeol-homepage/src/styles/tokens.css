@@ -55,7 +55,76 @@
   }
 }
 
-/* 다크 화면: 지금 동작(P-15)의 자리만 둡니다. 값은 디자인 리더 명세 대기(명세 ADR-6, Q-1, 대표 결정 3). */
-[data-theme="dark"] {
+/* 의미 토큰 (DSN-20261205-01 1.2). 부품 CSS 는 아래 의미 토큰만 참조합니다(팔레트 이름 직접 참조는 1.5 표의 예외 줄만). */
+:root {
+  --c-bg: #FFFFFF;
+  --c-bg-alt: #F5F8FB;
+  --c-surface: #FFFFFF;
+  --c-sub: #F5F8FB;
+  --c-tint: #E6EEFA;
+  --c-text: #0F2742;
+  --c-text-muted: #56667A;
+  --c-line: #E3EAF2;
+  --c-line-strong: #56667A;
+  --c-link: #2563C4;
+  --c-link-hover: #0F2742;
+  --c-focus: #2563C4;
+  --c-action-bg: #0F2742;
+  --c-action-text: #FFFFFF;
+  --c-action-hover: #1E3A5C;
+  --c-secondary-bg: #FFFFFF;
+  --c-secondary-text: #0F2742;
+  --c-secondary-hover: #2563C4;
+  --c-num-bg: #0F2742;
+  --c-error-line: #C8323A;
+  --c-error-text: #B42318;
+  --c-input-bg: #FFFFFF;
+  --c-dark-block: #0F2742;
+  --c-dark-block-line: transparent;
+  --c-shadow: 0 8px 24px rgba(15, 39, 66, 0.12);
+  /* 연한 고정 면(알림) 위 글자. 모드와 관계없이 네이비 (1.5 표 .alert-text 예외) */
+  --c-on-light: #0F2742;
+  /* 주소창 색 (theme-color). hooks.js 가 이 값을 읽어 meta 에 넣습니다 */
+  --c-theme-color: #FFFFFF;
   color-scheme: light;
+}
+
+/* 다크 화면 (DSN-20261205-01 1.2, 대표 결정 2026-12-05 15:54). 값은 여울 static/tokens.css 다크 값과 같은 숫자 */
+[data-theme="dark"] {
+  --c-bg: #081A2E;
+  --c-bg-alt: #0F2742;
+  --c-surface: #0F2742;
+  --c-sub: #1E3A5C;
+  --c-tint: #1E3A5C;
+  --c-text: #E3EAF2;
+  --c-text-muted: #9AAABD;
+  --c-line: #1E3A5C;
+  --c-line-strong: #9AAABD;
+  --c-link: #6FA3E8;
+  --c-link-hover: #E6EEFA;
+  --c-focus: #6FA3E8;
+  --c-action-bg: #FFFFFF;
+  --c-action-text: #0F2742;
+  --c-action-hover: #E6EEFA;
+  --c-secondary-bg: transparent;
+  --c-secondary-text: #E3EAF2;
+  --c-secondary-hover: #6FA3E8;
+  --c-num-bg: #1E3A5C;
+  --c-error-line: #FF6B6B;
+  --c-error-text: #FF6B6B;
+  --c-input-bg: #081A2E;
+  --c-dark-block: #0F2742;
+  --c-dark-block-line: #1E3A5C;
+  --c-shadow: none;
+  --c-theme-color: #081A2E;
+  color-scheme: dark;
+}
+
+/* 히어로 목업·제품 캡처 틀: 여울 제품이 라이트만 있어 두 모드 모두 라이트(DSN-20261205-01 1.3).
+   알림 면(.alert, .status)도 라이트 고정 면이라(1.2 바뀌지 않는 값) 안쪽 아이콘·링크가 라이트 값을 따르게 같은 블록에 둡니다.
+   --c-shadow 는 다시 선언하지 않습니다(다크면 바깥 값 none). */
+.mock, .bw, .alert, .status {
+  --c-bg: #FFFFFF; --c-bg-alt: #F5F8FB; --c-surface: #FFFFFF; --c-sub: #F5F8FB; --c-tint: #E6EEFA;
+  --c-text: #0F2742; --c-text-muted: #56667A; --c-line: #E3EAF2; --c-line-strong: #56667A;
+  --c-link: #2563C4; --c-link-hover: #0F2742; --c-focus: #2563C4; --c-num-bg: #0F2742; --c-dark-block-line: transparent;
 }

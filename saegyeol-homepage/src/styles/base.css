@@ -4,8 +4,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: var(--font);
-  color: var(--navy);
-  background: var(--white);
+  color: var(--c-text);
+  background: var(--c-bg);
   word-break: keep-all;
   overflow-wrap: break-word;
   font-variant-numeric: tabular-nums;
@@ -14,12 +14,12 @@ body {
 img, svg { display: block; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
-a { color: var(--tide); }
-a:hover { color: var(--navy); }
+a { color: var(--c-link); }
+a:hover { color: var(--c-link-hover); }
 button, input, textarea { font: inherit; }
 
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--tide);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }
 .on-dark a:focus-visible, .on-dark button:focus-visible { outline-color: var(--surf); }
@@ -32,14 +32,14 @@ main:focus { outline: none; }
   z-index: 10;
   padding: 12px 16px;
   border-radius: 8px;
-  background: var(--navy);
-  color: var(--white);
+  background: var(--c-action-bg);
+  color: var(--c-action-text);
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
 }
-.skip:focus { top: 16px; color: var(--white); }
-.skip:focus-visible { outline-color: var(--surf); }
+.skip:focus { top: 16px; color: var(--c-action-text); }
+.skip:focus-visible { outline-color: var(--c-focus); }
 
 .nowrap { white-space: nowrap; }
 

@@ -8,11 +8,11 @@ export function FieldLabel({ htmlFor, children }) {
 export function FieldTitle({ id, children }) {
   return <p id={id} className="field-label">{children}</p>;
 }
-// 칸 아래 오류 (Contact-states field_err)
+// 칸 아래 오류 (Contact-states field_err). 아이콘은 글자색(--c-error-text)을 따름(DSN-20261205-01 1.2, 다크 #FF6B6B)
 export function FieldError({ id, children }) {
   return (
     <p id={id} className="field-err">
-      <span className="field-err-ic"><Icon name="alert" size={16} tone="confirm" /></span><span>{children}</span>
+      <span className="field-err-ic"><Icon name="alert" size={16} tone={null} /></span><span>{children}</span>
     </p>
   );
 }
