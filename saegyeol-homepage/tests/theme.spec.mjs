@@ -118,7 +118,7 @@ for (const theme of ["light", "dark"]) {
   const home = await page.evaluate(() => {
     const cs = (sel, p) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[p] : null; };
     return {
-      mockBg: cs(".mock", "backgroundColor"), mockShadow: cs(".mock", "boxShadow"), mockFt: cs(".mock-ft", "color"), mockBody: cs(".mock-body", "backgroundColor"), mockNote: cs(".mock-note", "color"),
+      mockBg: cs(".mock", "backgroundColor"), mockPromptBg: cs(".mock-prompt", "backgroundColor"), mockShadow: cs(".mock", "boxShadow"), mockFt: cs(".mock-ft", "color"), mockBody: cs(".mock-body", "backgroundColor"), mockNote: cs(".mock-note", "color"),
       badges: [...document.querySelectorAll(".badge")].map((b) => [b.className, getComputedStyle(b).color, getComputedStyle(b).backgroundColor]),
     };
   });
@@ -140,7 +140,10 @@ add("히어로 목업·제품 캡처 틀은 다크에서도 라이트 면·글�
   D.home.mockBg === WHITE && D.home.mockFt === NAVY && D.home.mockBody === L.home.mockBody && D.prod.bwBg === WHITE && D.prod.bwBody === L.prod.bwBody && D.prod.phBg === WHITE && D.home.mockShadow === "none" && L.home.mockShadow !== "none",
   { light: L, dark: D });
 add("판정 배지 글자·면 색이 두 모드에서 같음(1.2 바뀌지 않는 값)", JSON.stringify(L.home.badges) === JSON.stringify(D.home.badges) && JSON.stringify(L.prod.badges) === JSON.stringify(D.prod.badges) && L.prod.badges.length > 0, { light: [L.home.badges, L.prod.badges], dark: [D.home.badges, D.prod.badges] });
-add("마무리 CTA: 두 모드 네이비 면, 다크만 1px #1E3A5C 경계", L.prod.closingBg === NAVY && D.prod.closingBg === NAVY && D.prod.closingShadow.includes("rgb(30, 58, 92)") && !L.prod.closingShadow.includes("rgb(30, 58, 92)"), [L.prod.closingShadow, D.prod.closingShadow]);
+// 명세 1.1.0 (REV-DSN-20261205-02 B-1): 다크 .closing 면은 #1E3A5C, 경계선 값은 투명(선언은 site.css 에 남김)
+const BLOCK_DARK = "rgb(30, 58, 92)";
+add("마무리 CTA: 라이트 면 네이비, 다크 면 #1E3A5C, 다크 경계선 #1E3A5C 없음(투명)", L.prod.closingBg === NAVY && D.prod.closingBg === BLOCK_DARK && !D.prod.closingShadow.includes(BLOCK_DARK) && !L.prod.closingShadow.includes(BLOCK_DARK), { light: [L.prod.closingBg, L.prod.closingShadow], dark: [D.prod.closingBg, D.prod.closingShadow] });
+add("히어로 목업 수정 요청문 블록(.mock-prompt) 면은 다크에서도 네이비 #0F2742(라이트 고정 블록)", D.home.mockPromptBg === NAVY && L.home.mockPromptBg === NAVY, { light: L.home.mockPromptBg, dark: D.home.mockPromptBg });
 add("틀 밖 자리표시(.ph-report)는 의미 토큰을 따름: 다크 면 네이비, 배지 글자 안개(1.4)", D.prod.phOutside === NAVY && D.prod.phBadgeOutside === "rgb(227, 234, 242)", { phOutside: D.prod.phOutside, badge: D.prod.phBadgeOutside });
 
 // 6) 알림 면 라이트 고정 (1.2, 1.7): 서버 오류 알림과 성공 알림을 다크로 띄움

@@ -113,8 +113,8 @@
   --c-error-line: #FF6B6B;
   --c-error-text: #FF6B6B;
   --c-input-bg: #081A2E;
-  --c-dark-block: #0F2742;
-  --c-dark-block-line: #1E3A5C;
+  --c-dark-block: #1E3A5C;
+  --c-dark-block-line: transparent;
   --c-shadow: none;
   --c-theme-color: #081A2E;
   color-scheme: dark;
@@ -126,5 +126,6 @@
 .mock, .bw, .alert, .status {
   --c-bg: #FFFFFF; --c-bg-alt: #F5F8FB; --c-surface: #FFFFFF; --c-sub: #F5F8FB; --c-tint: #E6EEFA;
   --c-text: #0F2742; --c-text-muted: #56667A; --c-line: #E3EAF2; --c-line-strong: #56667A;
-  --c-link: #2563C4; --c-link-hover: #0F2742; --c-focus: #2563C4; --c-num-bg: #0F2742; --c-dark-block-line: transparent;
+  --c-link: #2563C4; --c-link-hover: #0F2742; --c-focus: #2563C4; --c-num-bg: #0F2742;
+  --c-dark-block: #0F2742; --c-dark-block-line: transparent;
 }
