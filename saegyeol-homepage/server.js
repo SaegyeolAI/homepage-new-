@@ -217,12 +217,20 @@ app.use(express.static(PUBLIC_DIR, {
   },
 }));
 
+// HP-BE-30: 오류 처리기가 그대로 응답에 쓸 수 있는 클라이언트 오류 문구(mimeFilter 의 고정 문구 2개).
+const FIXED_CLIENT_MESSAGES = new Set(["허용되지 않는 파일 형식입니다.", "파일 확장자와 형식이 일치하지 않습니다."]);
 app.use((err, _req, res, next) => {
   if (!err) return next();
   if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
     return res.status(413).json({ error: `파일 크기는 ${Math.floor(FILE_LIMIT / 1024 / 1024 * 10) / 10}MB를 초과할 수 없습니다.` });
   }
-  if (err.status) return res.status(err.status).json({ error: err.message });
+  if (err.status >= 400 && err.status < 500) {
+    // HP-BE-30 (대표 지시 2026-12-05 19:46, 법률 M-X2): 4xx 응답 error 값은 고정 문구만. 상태 코드는 그대로.
+    // err.message 는 mimeFilter 고정 문구와 비교만 하고, 응답에는 코드에 적힌 글자를 쓴다.
+    const fixed = [...FIXED_CLIENT_MESSAGES].find((m) => m === err.message);
+    const error = fixed || (err.status === 413 ? "요청 크기가 너무 큽니다." : err.status === 415 ? "지원하지 않는 요청 형식입니다." : "요청 형식이 올바르지 않습니다.");
+    return res.status(err.status).json({ error });
+  }
   console.error("요청 처리 오류:", errorSummary(err)); // BE-27: 비식별 값만
   return res.status(500).json({ error: "요청 처리 중 오류가 발생했습니다." });
 });

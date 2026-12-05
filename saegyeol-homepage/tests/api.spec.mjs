@@ -5,6 +5,7 @@
 // BE-04: 수신 주소 기본값·빈 값·잘못된 값. HP-BE-27: sendMail 실패·오류 처리기 로그에 원문·주소·스택 없음.
 // HP-BE-28: 레이트리밋 저장소(Upstash) 실패 시 요청 통과(fail-open) 그대로, 로그에 원문·REST 주소·키(IP)·토큰·스택 없음.
 // HP-BE-29: 채용 API(api/recruit.js, server.js POST /api/recruit) 폐지 (대표 결정 2026-12-05 18:50). 처리기 시험은 contact 만, 폐지 확인 3건.
+// HP-BE-30: 문의 첨부 임시 파일을 응답 전에 1회 삭제(법률 R-4·Q-11), contact·server.js 오류 응답 error 값은 고정 문구(대표 지시 2026-12-05 19:46, 법률 M-X2).
 // 실제 메일 발송 0(SMTP 목), 네트워크 연결 시도 0.
 import fs from "node:fs";
 import path from "node:path";
@@ -38,8 +39,9 @@ for (const api of ["contact"]) {
     ok.every((r) => !r.rejected && r.response && r.response.status === 200 && JSON.stringify(r.response.body) === '{"ok":true}' && r.sendMailCalls === 1),
     ok.map((r) => ({ response: r.response, sendMailCalls: r.sendMailCalls })));
   add(`BE-10 ${api} formidable maxFileSize = 4MB (${FOUR_MB})`, [...fail, ...ok].every((r) => r.maxFileSize === FOUR_MB), [...new Set([...fail, ...ok].map((r) => r.maxFileSize))]);
+  // 대표 지시 2026-12-05 19:46 (HP-BE-30): 파싱 오류 error 값을 formidable 원문에서 고정 문구로. 상태·모양은 그대로.
   add(`BE-10 ${api} 상한 초과 파싱 오류 응답 모양 그대로 400 {error}`,
-    !parseErr.rejected && parseErr.response.status === 400 && Object.keys(parseErr.response.body).join() === "error" && parseErr.sendMailCalls === 0, parseErr.response);
+    !parseErr.rejected && parseErr.response.status === 400 && Object.keys(parseErr.response.body).join() === "error" && parseErr.sendMailCalls === 0 && parseErr.response.body.error === "파일 크기는 4MB를 초과할 수 없습니다.", parseErr.response);
 }
 
 // BE-04 (대표 결정 2026-12-05): 수신 주소 기본값 contactsaegyeol@, 빈 값·잘못된 값은 기본값, 잘못된 값만 경고 1줄(값 없음), 서버 시작 막지 않음.
@@ -102,6 +104,82 @@ runs.push(eh);
 add("HP-BE-27 server.js 오류 처리기: 응답 500 그대로, 로그에 원문·주소·스택 없음, 비식별 값만",
   eh.response && eh.response.status === 500 && JSON.stringify(eh.response.body) === '{"error":"요청 처리 중 오류가 발생했습니다."}' && leak27(eh).length === 0 && /"code":"ESOCKET"/.test(logText(eh)),
   { response: eh.response, leak: leak27(eh), logs: eh.logs });
+
+// HP-BE-30: 문의 첨부 임시 파일 삭제(법률 R-4·Q-11)와 오류 응답 고정 문구(대표 지시 2026-12-05 19:46, 법률 M-X2)
+const SECRET_PATH = "/tmp/be26-secret-path/upload_tmpfile";
+// 레이트리미터 모듈이 불릴 때 남기는 기존 경고 1줄(Upstash 미설정)은 이 작업의 로그가 아니므로 "로그 0줄" 셈에서 뺍니다.
+const RL_UNSET_WARN = "[rate-limit] UPSTASH_REDIS_REST_URL/TOKEN 미설정";
+const ownLogs = (r) => r.logs.filter((l) => !(l.level === "warn" && l.text.startsWith(RL_UNSET_WARN)));
+const unlinkFirst = (r) => r.events.includes("unlink") && r.events.includes("json") && r.events.indexOf("unlink") < r.events.indexOf("json");
+{
+  const withFile = Object.fromEntries(["ok", "fail", "sendFail", "badMime", "missing", "parseError", "parseOther"].map((m) => [m, run("contact", m)]));
+  runs.push(...Object.values(withFile));
+  add("HP-BE-30 첨부가 있는 모든 경우 임시 파일 1회 삭제, 응답보다 먼저",
+    Object.values(withFile).every((r) => !r.rejected && r.response && JSON.stringify(r.unlinkCalls) === JSON.stringify([SECRET_PATH]) && unlinkFirst(r)),
+    Object.fromEntries(Object.entries(withFile).map(([m, r]) => [m, { status: r.response && r.response.status, unlinkCount: r.unlinkCalls.length, sameAsSecret: r.unlinkCalls.every((p) => p === SECRET_PATH), events: r.events }])));
+  const noFile = run("contact", "noFile");
+  runs.push(noFile);
+  add("HP-BE-30 첨부 없음이면 unlink 0회",
+    !noFile.rejected && noFile.unlinkCalls.length === 0 && noFile.response && noFile.response.status === 200 && JSON.stringify(noFile.response.body) === '{"ok":true}',
+    { response: noFile.response, unlinkCount: noFile.unlinkCalls.length, events: noFile.events });
+  const uf = [1, 2, 3].map(() => run("contact", "unlinkFail"));
+  runs.push(...uf);
+  const leak30 = (r) => {
+    const text = JSON.stringify(r.response) + "\n" + logText(r);
+    return [SECRET_PATH, "be26-secret-path", "upload_tmpfile", "permission denied", "unlink '", "    at "].filter((x) => text.includes(x));
+  };
+  add("HP-BE-30 삭제 실패는 응답을 바꾸지 않고 비식별 로그 1줄",
+    uf.every((r) => {
+      const errs = r.logs.filter((l) => l.level === "error");
+      return !r.rejected && r.response && r.response.status === 200 && JSON.stringify(r.response.body) === '{"ok":true}' && r.sendMailCalls === 1
+        && ownLogs(r).length === 1 && errs.length === 1 && errs[0].text.startsWith("문의 첨부 임시 파일 삭제 오류:") && errs[0].text.includes('"code":"EACCES"') && leak30(r).length === 0;
+    }),
+    uf.map((r) => ({ response: r.response, sendMailCalls: r.sendMailCalls, errors: r.logs.filter((l) => l.level === "error").map((l) => l.text), leak: leak30(r).length })));
+  const gone = run("contact", "unlinkGone");
+  runs.push(gone);
+  add("HP-BE-30 이미 없는 파일(ENOENT)은 로그 0",
+    !gone.rejected && ownLogs(gone).length === 0 && gone.response && gone.response.status === 200 && JSON.stringify(gone.response.body) === '{"ok":true}',
+    { response: gone.response, logs: ownLogs(gone).map((l) => l.text) });
+  const rawIn = (r, marks) => marks.filter((x) => JSON.stringify(r.response).includes(x));
+  const pe = withFile.parseError, po = withFile.parseOther;
+  add("HP-BE-30 contact 파싱 오류 응답이 고정 문구",
+    pe.response.status === 400 && JSON.stringify(pe.response.body) === '{"error":"파일 크기는 4MB를 초과할 수 없습니다."}'
+      && po.response.status === 400 && JSON.stringify(po.response.body) === '{"error":"요청 형식이 올바르지 않습니다."}'
+      && [pe, po].every((r) => rawIn(r, ["be30-raw-marker", "maxFileSize", "options."]).length === 0 && ownLogs(r).length === 0),
+    [pe, po].map((r) => ({ mode: r.mode, response: r.response, raw: rawIn(r, ["be30-raw-marker", "maxFileSize", "options."]), logs: ownLogs(r).length })));
+  const EH_EXPECT = { jsonParse: [400, "요청 형식이 올바르지 않습니다."], charset: [415, "지원하지 않는 요청 형식입니다."], tooLarge: [413, "요청 크기가 너무 큽니다."], mime: [400, "허용되지 않는 파일 형식입니다."] };
+  const ehRuns = Object.fromEntries(Object.keys(EH_EXPECT).map((m) => [m, runSrv("errorHandler", m, "unset")]));
+  runs.push(...Object.values(ehRuns));
+  const EH_MARKS = ["be30-raw-marker", "BE30-CHARSET-MARKER", "Unexpected token", "charset"];
+  add("HP-BE-30 server.js 오류 처리기 4xx 고정 문구, 상태 그대로",
+    Object.entries(EH_EXPECT).every(([m, [st, msg]]) => { const r = ehRuns[m]; return !r.rejected && r.response && r.response.status === st && JSON.stringify(r.response.body) === JSON.stringify({ error: msg }) && rawIn(r, EH_MARKS).length === 0 && r.logs.length === 0; }),
+    Object.fromEntries(Object.entries(ehRuns).map(([m, r]) => [m, { response: r.response, raw: rawIn(r, EH_MARKS), logs: r.logs.length }])));
+  const e5 = runSrv("errorHandler", "status5xx", "unset");
+  runs.push(e5);
+  const e5text = JSON.stringify(e5.response) + "\n" + logText(e5);
+  add("HP-BE-30 server.js err.status 5xx 는 기존 500 경로",
+    !e5.rejected && e5.response && e5.response.status === 500 && JSON.stringify(e5.response.body) === '{"error":"요청 처리 중 오류가 발생했습니다."}'
+      && e5.logs.length === 1 && e5.logs[0].level === "error" && /^요청 처리 오류: \{[^\n]*\}$/.test(e5.logs[0].text) && !["be30-raw-marker", "upstream failed", "    at "].some((x) => e5text.includes(x)),
+    { response: e5.response, logs: e5.logs.map((l) => l.text) });
+  // 소스 검사: api/*.js 전체와 server.js
+  const apiDir = path.join(SITE, "api");
+  const srcFiles = [...fs.readdirSync(apiDir).filter((f) => f.endsWith(".js")).map((f) => `api/${f}`), "server.js"];
+  const hits = srcFiles.flatMap((f) => fs.readFileSync(path.join(SITE, f), "utf8").split("\n").map((l, i) => [f, i + 1, l])
+    .filter(([, , l]) => /json\(\{[^}]*err\.message/.test(l) || /error: err\./.test(l)).map(([ff, i]) => `${ff}:${i}`));
+  add("HP-BE-30 서버 코드에 err.message 를 응답에 넣는 코드 0",
+    hits.length === 0,
+    { files: srcFiles, hits });
+  // FE 확인(N-2): 이 작업 커밋과 작업 트리의 src·public 변경 0, 화면 코드가 응답 본문 error 값을 읽지 않음
+  const git = (...a) => execFileSync("git", a, { cwd: SITE, encoding: "utf8" });
+  const be30Commit = git("log", "-1", "--format=%H", "--grep=^\\[BE\\] HP-BE-30", "-E").trim();
+  const feStat = git("diff", "--stat", "HEAD", "--", "src", "public") + (be30Commit ? git("diff", "--stat", `${be30Commit}~1`, be30Commit, "--", "src", "public") : "");
+  const formsSrc = fs.readFileSync(path.join(SITE, "src", "domain", "forms.jsx"), "utf8");
+  const submitSrc = fs.readFileSync(path.join(SITE, "src", "domain", "submit.js"), "utf8");
+  const readsBodyError = (src) => src.split("\n").filter((l) => !/^\s*\/\//.test(l)).filter((l) => /(res|response|body|data|json)\??\.error\b|\.json\(\)\s*\)?\s*\.(then|error)|=\s*await\s+\w+\.json\(\)/.test(l));
+  add("HP-BE-30 FE 변경 0, 화면은 서버 error 값을 쓰지 않음(N-2)",
+    feStat.trim() === "" && readsBodyError(formsSrc).length === 0 && readsBodyError(submitSrc).length === 0 && formsSrc.includes("copy.error.general"),
+    { be30Commit: be30Commit ? be30Commit.slice(0, 7) : "(커밋 전: 작업 트리만)", feStat: feStat.trim(), forms: readsBodyError(formsSrc), submit: readsBodyError(submitSrc), note: "N-2 화면 검사는 form 조각(tests/form.spec.mjs) 결과로 확인" });
+}
 
 // 소스: catch 에서 오류 객체 전체를 넘기는 로그 0, 두 구현(api/_utils.js·server.js)의 resolveRecipient·errorSummary 같음, .env.example 기본값
 const srcs = { "api/_utils.js": fs.readFileSync(path.join(SITE, "api", "_utils.js"), "utf8"), "api/_ratelimit.js": fs.readFileSync(path.join(SITE, "api", "_ratelimit.js"), "utf8"), "api/contact.js": fs.readFileSync(path.join(SITE, "api", "contact.js"), "utf8"), "server.js": fs.readFileSync(path.join(SITE, "server.js"), "utf8") };

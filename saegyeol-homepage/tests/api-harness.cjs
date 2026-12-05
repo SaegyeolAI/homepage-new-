@@ -5,6 +5,9 @@
 // 사용: node tests/api-harness.cjs contact <fail|ok|parseError|sendFail|rlFail> [수신 주소 경우: unset|empty|blank|valid|invalid|list|crlf]
 // 출력: 한 줄 JSON { mode, recipientCase, response, sendMailCalls, mailTo, maxFileSize, logs, netAttempts, rejected, rlCalls }
 // HP-BE-28: rlFail 은 Upstash 환경 변수를 가짜 값으로 넣어 레이트리미터를 켜고, limit() 이 REST 주소·키(IP)·토큰이 든 오류를 던지게 합니다.
+// HP-BE-30: 가짜 formidable 이 on(event, fn) 을 기록하고 parse 때 fileBegin 을 SECRET_PATH 로 먼저 부릅니다(파싱 오류 모드도 부른 뒤 던짐).
+// 가짜 fs.promises.unlink 는 경로만 기록합니다(실제 파일 삭제 0). res.json 과 unlink 순서를 events 에 남깁니다.
+// 새 모드: noFile, badMime, missing, unlinkFail(EACCES, 원문에 경로), unlinkGone(ENOENT), parseOther(httpCode 400, 원문에 be30-raw-marker). 출력에 unlinkCalls, events 를 더합니다.
 "use strict";
 const Module = require("module");
 const net = require("net");
@@ -14,7 +17,7 @@ const path = require("path");
 const [api, mode, recipientCase = "unset"] = process.argv.slice(2);
 if (api !== "contact") throw new Error("unknown api"); // HP-BE-29: api/recruit.js 폐지 (대표 결정 2026-12-05 18:50)
 const SECRET_PATH = "/tmp/be26-secret-path/upload_tmpfile"; // 로그·응답에 나오면 안 되는 경로
-const state = { sendMailCalls: 0, mailTo: [], maxFileSize: null, netAttempts: [], logs: [], rlCalls: 0 };
+const state = { sendMailCalls: 0, mailTo: [], maxFileSize: null, netAttempts: [], logs: [], rlCalls: 0, unlinkCalls: [], events: [] };
 // BE-04: CONTACT_RECIPIENT 경우별 값. invalid·list·crlf 값은 로그에 나오면 안 됩니다(표식 문자열 포함).
 const RECIPIENT_CASES = {
   unset: undefined,
@@ -53,10 +56,26 @@ for (const k of ["log", "warn", "error"]) {
 }
 
 const fields = { name: ["테스트"], email: ["a@example.com"], message: ["hello world"] };
-const files = { file: [{ filepath: SECRET_PATH, originalFilename: "a.pdf", mimetype: "application/pdf" }] };
+if (mode === "missing") fields.message = [""];
+const files = mode === "noFile" ? {} : { file: [{ filepath: SECRET_PATH, originalFilename: mode === "badMime" ? "a.exe" : "a.pdf", mimetype: mode === "badMime" ? "application/x-msdownload" : "application/pdf" }] };
+
+// HP-BE-30: 가짜 formidable. on() 으로 받은 fileBegin 처리기를 parse 때 먼저 부릅니다(첨부 없음이면 부르지 않음).
+function fakeForm(opts) {
+  state.maxFileSize = opts.maxFileSize;
+  const handlers = {};
+  return {
+    on(event, fn) { (handlers[event] = handlers[event] || []).push(fn); return this; },
+    parse: async () => {
+      if (mode !== "noFile") for (const fn of handlers.fileBegin || []) fn("file", { filepath: SECRET_PATH });
+      if (mode === "parseError") { const e = new Error("options.maxFileSize (4194304 bytes) exceeded be30-raw-marker"); e.httpCode = 413; throw e; }
+      if (mode === "parseOther") { const e = new Error("malformed part header be30-raw-marker"); e.httpCode = 400; throw e; }
+      return [fields, files];
+    },
+  };
+}
 
 const fakes = {
-  formidable: { formidable: (opts) => { state.maxFileSize = opts.maxFileSize; return { parse: async () => { if (mode === "parseError") { const e = new Error("options.maxFileSize (4194304 bytes) exceeded"); e.httpCode = 413; throw e; } return [fields, files]; } }; } },
+  formidable: { formidable: fakeForm },
   nodemailer: { createTransport: () => ({ sendMail: async (opts) => { state.sendMailCalls++; state.mailTo.push(opts.to); if (mode === "sendFail") throw smtpError(); return { messageId: "mock" }; } }) },
   dotenv: { config: () => ({}) },
   "@upstash/ratelimit": { Ratelimit: class { static slidingWindow() { return null; } async limit(key) { state.rlCalls++; if (mode === "rlFail") throw upstashError(`saegyeol_rl:${key}`); return { success: true }; } } },
@@ -72,10 +91,16 @@ fsp.readFile = async () => {
   if (mode === "fail") { const e = new Error(`EIO: i/o error, read '${SECRET_PATH}'`); e.code = "EIO"; e.path = SECRET_PATH; throw e; }
   return Buffer.from("PDFDATA");
 };
+// HP-BE-30: 가짜 unlink. 경로만 기록하고 실제로 지우지 않습니다.
+fsp.unlink = async (p) => {
+  state.unlinkCalls.push(p); state.events.push("unlink");
+  if (mode === "unlinkFail") { const e = new Error(`EACCES: permission denied, unlink '${SECRET_PATH}'`); e.code = "EACCES"; e.path = SECRET_PATH; throw e; }
+  if (mode === "unlinkGone") { const e = new Error(`ENOENT: no such file or directory, unlink '${SECRET_PATH}'`); e.code = "ENOENT"; e.path = SECRET_PATH; throw e; }
+};
 
 const handler = require(path.join(__dirname, "..", "api", `${api}.js`));
 let response = null;
-const res = { _s: 0, status(c) { this._s = c; return this; }, json(b) { response = { status: this._s, body: b }; return this; } };
+const res = { _s: 0, status(c) { this._s = c; return this; }, json(b) { state.events.push("json"); response = { status: this._s, body: b }; return this; } };
 handler({ method: "POST", headers: mode === "rlFail" ? { "x-forwarded-for": `${RL_IP}, 10.0.0.1` } : {}, socket: { remoteAddress: "127.0.0.1" } }, res)
   .then(() => out(false))
   .catch((e) => { state.rejected = e && e.code; out(true); });

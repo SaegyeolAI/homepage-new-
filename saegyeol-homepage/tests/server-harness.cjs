@@ -5,6 +5,8 @@
 // 사용: node tests/server-harness.cjs <contact|errorHandler> <ok|sendFail> [수신 주소 경우: unset|empty|blank|valid|invalid|list|crlf]
 // 출력: 한 줄 JSON { route, mode, recipientCase, response, routes, sendMailCalls, mailTo, listened, logs, netAttempts, rejected }
 // HP-BE-29: routes 는 server.js 가 등록한 POST 경로 목록(채용 API 폐지 확인용).
+// HP-BE-30: errorHandler 모드 추가. jsonParse(400, 원문에 be30-raw-marker), charset(415, 원문에 BE30-CHARSET-MARKER),
+// tooLarge(413), mime(400, mimeFilter 고정 문구), status5xx(502, 원문에 표식). 기존 ok(ESOCKET 500) 그대로.
 "use strict";
 const Module = require("module");
 const net = require("net");
@@ -40,6 +42,16 @@ function smtpError() {
   e.response = "535-5.7.8 Username and Password not accepted be27-secret-user@saegyeol.ai.kr";
   return e;
 }
+
+// HP-BE-30: 오류 처리기에 넣을 4xx·5xx 오류. 원문의 표식이 응답·로그에 나오면 안 됩니다(mime 은 코드의 고정 문구).
+const withStatus = (msg, status, extra = {}) => Object.assign(new Error(msg), { status, statusCode: status, expose: status < 500 }, extra);
+const ERROR_HANDLER_CASES = {
+  jsonParse: () => withStatus("Unexpected token be30-raw-marker in JSON at position 1", 400, { type: "entity.parse.failed" }),
+  charset: () => withStatus("unsupported charset \"BE30-CHARSET-MARKER\"", 415, { type: "charset.unsupported", charset: "be30-charset-marker" }),
+  tooLarge: () => withStatus("request entity too large be30-raw-marker", 413, { type: "entity.too.large" }),
+  mime: () => withStatus("허용되지 않는 파일 형식입니다.", 400),
+  status5xx: () => withStatus("upstream failed be30-raw-marker", 502),
+};
 
 // 가짜 express: 등록만 기록합니다.
 const routes = {};
@@ -85,8 +97,8 @@ async function main() {
   if (route === "errorHandler") {
     // 상태 코드 없는 일반 오류: 원문·주소·스택이 로그에 나오면 안 됩니다.
     const errHandler = uses.find((fn) => fn.length === 4);
-    const e = smtpError();
-    e.code = "ESOCKET";
+    const e = ERROR_HANDLER_CASES[mode] ? ERROR_HANDLER_CASES[mode]() : smtpError();
+    if (!ERROR_HANDLER_CASES[mode]) e.code = "ESOCKET";
     await errHandler(e, {}, res, () => { response = { status: "next", body: null }; });
     return;
   }
