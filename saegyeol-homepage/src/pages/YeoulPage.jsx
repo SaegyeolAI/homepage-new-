@@ -6,6 +6,7 @@ import { BrowserFrame, Screenshot } from "../ds/media.jsx";
 import { ClosingCTA } from "../domain/chrome.jsx";
 import { FlowList, PrepList, ChecksTable, LimitsBlock, VerdictRules, ReportSection, RecheckSection, PricingCard } from "../domain/yeoul.jsx";
 import { yeoul, SITE_FLAGS } from "../content/copy.ko.js";
+import { S07 } from "../content/shots.js";
 
 function Hero() {
   const H = yeoul.hero;
@@ -24,8 +25,8 @@ function Hero() {
         )}
         right={(
           <>
-            {/* 이미지 이름: yeoul-consent-s07.png (S-07 실제 화면, 1440×1022, 첫 화면 그림이라 eager·fetchpriority high. 명세 HP-FE-03 4.4) */}
-            <BrowserFrame><Screenshot src={H.shotFile} alt={H.shotDesc} width={1440} height={1022} priority /></BrowserFrame>
+            {/* 이미지 이름: yeoul-consent-s07.png, yeoul-consent-s07-720.png, yeoul-consent-s07-1080.png (S-07 실제 화면, srcset 세 장, 첫 화면 그림이라 eager·fetchpriority high. 명세 HP-FE-03 4.4, REV-FE-20261205-03 F-4) */}
+            <BrowserFrame><Screenshot src={S07.src} srcSet={S07.srcset} sizes={S07.sizes} alt={H.shotDesc} width={S07.width} height={S07.height} priority /></BrowserFrame>
             <Caption className="mt-12">{H.shotNote}</Caption>
           </>
         )} />

@@ -204,6 +204,8 @@
 
 /* ---- 여울 실제 화면 (HP-FE-03 4.4): 비율대로, 다크에서도 filter 없음(디자인 명세 1.4). 감싸는 .bw 는 라이트 고정 틀 ---- */
 .shot { display: block; width: 100%; height: auto; }
+/* 보고서 카드 줄만 위 정렬: 왼쪽 카드가 행 높이로 늘지 않게(디자인 N-1, REV-FE-20261205-03 F-6) */
+.report-cards > .fr { align-items: flex-start; }
 
 /* ---- 자주 묻는 질문 ---- */
 .faq { max-width: 880px; border-bottom: 1px solid var(--c-line); }

@@ -5,7 +5,8 @@ import path from "node:path";
 import { openSite, save, summary, SITE, EVIDENCE } from "./common.mjs";
 
 const RUNS = Number(process.env.PERF_RUNS || 5);
-const SCREENS = ["home", "product", "faq", "contact", "team"];
+// PERF_SCREENS: 쉼표 목록으로 화면을 좁혀 시험할 때만 씀(REV-FE-20261205-03 F-7). 판정은 기본값(다섯 화면 전부) 실행으로만 합니다
+const SCREENS = (process.env.PERF_SCREENS || "home,product,faq,contact,team").split(",").map((s) => s.trim()).filter(Boolean);
 const VIEWPORTS = [[390, 844], [1440, 900]];
 const NET = { offline: false, latency: 150, downloadThroughput: (1.6 * 1000 * 1000) / 8, uploadThroughput: (750 * 1000) / 8 };
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
@@ -49,12 +50,14 @@ for (const [w, h] of VIEWPORTS) {
       await page.evaluate(async () => {
         for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 50)); }
       });
+      // REV-FE-20261205-03 F-7: 늦게 읽는 그림까지 바이트에 들어가도록 img 가 모두 complete 될 때까지 최대 20초 기다린 뒤 300ms 더 기다려 셉니다
+      const imagesIncomplete = await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 }).then(() => false, () => true);
       await page.waitForTimeout(300);
       const cls = await page.evaluate(() => window.__cls);
       const imgs = transfer.filter((x) => (x.mime || "").startsWith("image/")).reduce((a, x) => a + x.bytes, 0);
       const total = transfer.reduce((a, x) => a + x.bytes, 0);
       const external = transfer.filter((x) => x.url && !x.url.startsWith(site.origin)).length;
-      rows.push({ screen: s, viewport: `${w}x${h}`, run, lcp: Math.round(lcp), lcpElement: lcpEl, cls: Number(cls.toFixed(4)), imageBytes: imgs, transferBytes: total, externalRequests: external, wallMs: Date.now() - t0, files: run === 1 ? transfer.map((x) => [x.url && x.url.replace(site.origin, ""), x.bytes]) : undefined });
+      rows.push({ screen: s, viewport: `${w}x${h}`, run, lcp: Math.round(lcp), lcpElement: lcpEl, imagesIncomplete, cls: Number(cls.toFixed(4)), imageBytes: imgs, transferBytes: total, externalRequests: external, wallMs: Date.now() - t0, files: run === 1 ? transfer.map((x) => [x.url && x.url.replace(site.origin, ""), x.bytes]) : undefined });
       await ctx.close();
     }
   }
@@ -92,20 +95,21 @@ const sizes = { jsGzip: gz("app.js"), cssGzip: gz("styles.css"), fontBytes, font
 const table = [];
 for (const [w, h] of VIEWPORTS) for (const s of SCREENS) {
   const rs = rows.filter((r) => r.screen === s && r.viewport === `${w}x${h}`);
-  table.push({ screen: s, viewport: `${w}x${h}`, lcpMedian: median(rs.map((r) => r.lcp)), clsMedian: median(rs.map((r) => r.cls)), imageBytesMedian: median(rs.map((r) => r.imageBytes)), transferMedian: median(rs.map((r) => r.transferBytes)), lcpElements: [...new Set(rs.map((r) => r.lcpElement))], external: rs.reduce((a, r) => a + r.externalRequests, 0) });
+  table.push({ screen: s, viewport: `${w}x${h}`, lcpMedian: median(rs.map((r) => r.lcp)), clsMedian: median(rs.map((r) => r.cls)), imageBytesMedian: median(rs.map((r) => r.imageBytes)), transferMedian: median(rs.map((r) => r.transferBytes)), imagesIncompleteRuns: rs.filter((r) => r.imagesIncomplete).length, lcpElements: [...new Set(rs.map((r) => r.lcpElement))], external: rs.reduce((a, r) => a + r.externalRequests, 0) });
 }
 const inpMed = VIEWPORTS.map(([w, h]) => ({ viewport: `${w}x${h}`, median: median(inp.filter((x) => x.viewport === `${w}x${h}`).map((x) => x.maxDuration)) }));
 
 const checks = [
   { id: "LCP 390 2.5초 이하 (가운데 값)", pass: table.filter((t) => t.viewport.startsWith("390")).every((t) => t.lcpMedian <= 2500), detail: table.filter((t) => t.viewport.startsWith("390")).map((t) => [t.screen, t.lcpMedian]) },
-  { id: "LCP 1440 2.0초 이하 (가운데 값)", pass: table.filter((t) => t.viewport.startsWith("1440")).every((t) => t.lcpMedian <= 2000), detail: table.filter((t) => t.viewport.startsWith("1440")).map((t) => [t.screen, t.lcpMedian]) },
+  // REV-FE-20261205-03 5.2-3 FE 리더 결정: 여울만 2.3초(첫 화면 실제 화면 하한 1,068px 무손실에서 나오는 바닥 약 2.05~2.1초). 나머지 화면은 2.0초 그대로
+  { id: "LCP 1440 2.0초 이하 (가운데 값, 여울은 2.3초: REV-FE-20261205-03 Q-1, 첫 화면 실제 화면 하한)", pass: table.filter((t) => t.viewport.startsWith("1440")).every((t) => t.lcpMedian <= (t.screen === "product" ? 2300 : 2000)), detail: table.filter((t) => t.viewport.startsWith("1440")).map((t) => [t.screen, t.lcpMedian]) },
   { id: "CLS 0.05 이하", pass: table.every((t) => t.clsMedian <= 0.05), detail: table.map((t) => [t.screen, t.viewport, t.clsMedian]) },
   { id: "INP 대용(문의 제출 클릭 event duration) 200ms 이하", pass: inpMed.every((x) => x.median <= 200), detail: inpMed },
   { id: "JS gzip 90KB 이하", pass: sizes.jsGzip <= 90 * 1024, detail: sizes.jsGzip },
   { id: "CSS gzip 15KB 이하", pass: sizes.cssGzip <= 15 * 1024, detail: sizes.cssGzip },
   { id: "글꼴 세 굵기 합계 450KB 이하(WOFF)", pass: sizes.fontBytes <= 450 * 1024, detail: sizes.fontBytes },
   // HP-FE-03 4.6 리더 결정: 여울 화면만 실제 화면 3장(약 410KB) 때문에 예산을 따로 둠. 나머지 화면은 그대로
-  { id: "이미지 화면당 60KB 이하 (여울은 450KB, HP-FE-03 실제 화면 3장)", pass: table.every((t) => t.imageBytesMedian <= (t.screen === "product" ? 450 : 60) * 1024), detail: table.map((t) => [t.screen, t.viewport, t.imageBytesMedian]) },
+  { id: "이미지 화면당 60KB 이하 (여울은 450KB, HP-FE-03 실제 화면 3장)", pass: table.every((t) => t.imageBytesMedian <= (t.screen === "product" ? 450 : 60) * 1024 && t.imagesIncompleteRuns === 0), detail: table.map((t) => [t.screen, t.viewport, t.imageBytesMedian, t.imagesIncompleteRuns]) },
   { id: "첫 방문 전송량 600KB 이하 (여울은 750KB, HP-FE-03)", pass: table.every((t) => t.transferMedian <= (t.screen === "product" ? 750 : 600) * 1024), detail: table.map((t) => [t.screen, t.viewport, t.transferMedian]) },
   { id: "외부 출처 요청 0건 (route 차단 기록 + CDP)", pass: log.external.length === 0 && table.every((t) => t.external === 0), detail: log.external },
 ];

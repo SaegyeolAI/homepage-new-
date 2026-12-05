@@ -60,6 +60,8 @@ checks.push({ id: "tokens.css 밖 하드코딩 색 0", pass: hex.length === 0, d
 
 // 6) 여울 실제 화면 3장 (HP-FE-03 4.6). 이미지 이름: yeoul-consent-s07.png, yeoul-report-nonexpert.png, yeoul-report-expert.png
 const SHOTS = [["yeoul-consent-s07.png", 1022], ["yeoul-report-nonexpert.png", 1825], ["yeoul-report-expert.png", 880]]; // 이미지 이름: yeoul-consent-s07.png, yeoul-report-nonexpert.png, yeoul-report-expert.png
+// S-07 srcset 작은 폭 두 장(REV-FE-20261205-03 F-5). [이름, 폭, 높이]. 이미지 이름: yeoul-consent-s07-720.png, yeoul-consent-s07-1080.png
+const S07_SMALL = [["yeoul-consent-s07-720.png", 720, 511], ["yeoul-consent-s07-1080.png", 1080, 767]]; // 이미지 이름: yeoul-consent-s07-720.png, yeoul-consent-s07-1080.png
 // PNG 청크 목록과 IHDR 폭·높이
 const pngInfo = (buf) => {
   const chunks = [];
@@ -67,13 +69,14 @@ const pngInfo = (buf) => {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), chunks };
 };
 const META_CHUNKS = ["tEXt", "iTXt", "zTXt", "eXIf"];
-const img1 = SHOTS.map(([name, h]) => {
+const img1 = [...SHOTS.map(([name, h]) => [name, 1440, h]), ...S07_SMALL].map(([name, w, h]) => {
   const p = path.join(SITE, "public", name);
   if (!fs.existsSync(p)) return { name, missing: true, ok: false };
   const info = pngInfo(fs.readFileSync(p));
-  return { name, ...info, expectH: h, meta: info.chunks.filter((c) => META_CHUNKS.includes(c)), ok: info.width === 1440 && info.height === h && !info.chunks.some((c) => META_CHUNKS.includes(c)) };
+  return { name, ...info, expectW: w, expectH: h, meta: info.chunks.filter((c) => META_CHUNKS.includes(c)), ok: info.width === w && info.height === h && !info.chunks.some((c) => META_CHUNKS.includes(c)) };
 });
-checks.push({ id: "R-IMG-1 실제 화면 3장: public 파일 폭 1440, 높이 1022·1825·880, PNG 청크에 tEXt·iTXt·zTXt·eXIf 0개", pass: img1.every((r) => r.ok), detail: img1 });
+// 이름은 HP-FE-03 명세 4.6 그대로 두고, r2(REV-FE-20261205-03 F-5)에서 S-07 720×511·1080×767 두 장을 같은 검사에 더함
+checks.push({ id: "R-IMG-1 실제 화면 3장: public 파일 폭 1440, 높이 1022·1825·880, PNG 청크에 tEXt·iTXt·zTXt·eXIf 0개", pass: img1.length === 5 && img1.every((r) => r.ok), detail: img1 });
 const sharp = createRequire(path.join(process.env.NPM_TOOLS || "/opt/npm-tools/node_modules", "_resolver.js"))("sharp");
 const sha = (p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 const img2 = [];
@@ -90,5 +93,15 @@ for (const [name] of SHOTS) {
   img2.push({ name, origSha256: sha(orig), copySha256: sha(copy), edgeColors: [...colors].slice(0, 5), ok: sha(orig) === sha(copy) && colors.size === 1 });
 }
 checks.push({ id: "R-IMG-2 실제 화면 3장: src/assets/screens 사본 sha256 이 real-screens 원본과 같음, 원본 왼쪽·오른쪽 끝 4열 한 색(사이드바 0)", pass: img2.length === 3 && img2.every((r) => r.ok), detail: { dir: REAL_SCREENS, rows: img2 } });
+
+// R-IMG-3 (REV-FE-20261205-03 F-5): theme-boot.js 미리 받기의 srcset·sizes 글자가 shots.js 한 곳에서 옴, 자리표시 글자 0
+{
+  const { S07 } = await import(path.join(SITE, "src", "content", "shots.js"));
+  const boot = fs.readFileSync(path.join(SITE, "public", "theme-boot.js"), "utf8");
+  const got = { srcset: (boot.match(/"imagesrcset", "([^"]*)"/) || [])[1], sizes: (boot.match(/"imagesizes", "([^"]*)"/) || [])[1] };
+  const leftovers = boot.match(/__[A-Z0-9_]+__/g) || [];
+  checks.push({ id: "R-IMG-3 S-07 srcset·preload 값이 shots.js 한 곳에서 옴: public/theme-boot.js 안 srcset·sizes 글자와 shots.js 값 같음, 자리표시 글자 0",
+    pass: got.srcset === S07.srcset && got.sizes === S07.sizes && leftovers.length === 0, detail: { shots: { srcset: S07.srcset, sizes: S07.sizes }, themeBoot: got, leftovers } });
+}
 
 save("repo.json", summary("repo", checks));

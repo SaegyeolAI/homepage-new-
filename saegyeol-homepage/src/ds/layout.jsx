@@ -26,7 +26,7 @@ export function FlexRow({ basis = 240, items }) {
 export function Card({ pad = 24, full = false, className = "", children }) {
   return <div className={`card pad-${pad} ${full ? "w-full" : ""} ${className}`.replace(/\s+/g, " ").trim()}>{children}</div>;
 }
-// kind: confirmed, review, notfound, unchecked, urgent, free, chip-confirmed, chip-tide
+// kind: confirmed, review, notfound, unchecked, free, chip-confirmed, chip-tide
 export function Badge({ kind, children }) {
   return <span className={`badge badge-${kind}`}>{children}</span>;
 }

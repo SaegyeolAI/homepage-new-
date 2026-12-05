@@ -82,7 +82,6 @@
 .badge-review { background: var(--warn-bg); color: var(--warn); }
 .badge-notfound { background: var(--tint); color: var(--tide); }
 .badge-unchecked { background: var(--muted); color: var(--reef); border: 1px dashed var(--reef); }
-.badge-urgent { background: var(--muted); color: var(--navy); }
 .badge-free { background: var(--tide); color: var(--white); }
 
 /* ---- 버튼 ---- */
