@@ -3,7 +3,7 @@ const fs = require("fs").promises;
 const {
   RECIPIENT, MAX_NAME, MAX_MESSAGE, FILE_LIMIT,
   sanitizeHeader, sanitizeFilename, escapeHtml,
-  validateFile, checkOrigin, transporter,
+  validateFile, checkOrigin, transporter, errorSummary,
 } = require("./_utils");
 const { checkRateLimit } = require("./_ratelimit");
 
@@ -81,7 +81,7 @@ async function handler(req, res) {
     await transporter.sendMail(mailOptions);
     return res.status(200).json({ ok: true });
   } catch (err) {
-    console.error("문의 전송 오류:", err);
+    console.error("문의 전송 오류:", errorSummary(err)); // BE-27: 비식별 값만
     return res.status(500).json({ error: "메일 전송 중 오류가 발생했습니다." });
   }
 }

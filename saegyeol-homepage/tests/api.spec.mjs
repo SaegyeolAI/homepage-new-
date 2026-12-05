@@ -1,6 +1,8 @@
-// API 처리기 시험 (BE-26, BE-10): 브라우저 없이 api/contact.js, api/recruit.js 를 tests/api-harness.cjs 로 단독 실행합니다.
+// API 처리기 시험 (BE-26, BE-10, BE-04, HP-BE-27): 브라우저 없이 api/contact.js, api/recruit.js 를 tests/api-harness.cjs 로,
+// server.js 를 tests/server-harness.cjs 로 단독 실행합니다(포트 열지 않음).
 // BE-26: fs.promises.readFile 실패 3회 모두 500 JSON, 성공 3회 모두 200 {ok:true}. 로그·응답에 오류 원문·경로·스택 없음.
 // BE-10: 상한 4MB 가 api/_utils.js, server.js, src/content/limits.js 에서 같은 값. 거절 응답 모양(400 {error}) 그대로.
+// BE-04: 수신 주소 기본값·빈 값·잘못된 값. HP-BE-27: sendMail 실패·오류 처리기 로그에 원문·주소·스택 없음.
 // 실제 메일 발송 0(SMTP 목), 네트워크 연결 시도 0.
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +14,7 @@ const FOUR_MB = 4 * 1024 * 1024;
 const VERCEL_BODY_LIMIT = 4.5 * 1024 * 1024; // Vercel 서버리스 함수 request body 한도
 const checks = [];
 const add = (id, pass, detail) => checks.push({ id, pass, detail });
-const run = (api, mode) => JSON.parse(execFileSync("node", [path.join(SITE, "tests", "api-harness.cjs"), api, mode], { cwd: SITE, encoding: "utf8", timeout: 30000 }).trim().split("\n").pop());
+const run = (api, mode, rc = "unset") => JSON.parse(execFileSync("node", [path.join(SITE, "tests", "api-harness.cjs"), api, mode, rc], { cwd: SITE, encoding: "utf8", timeout: 30000 }).trim().split("\n").pop());
 const leak = (r) => {
   const text = JSON.stringify(r.response) + "\n" + r.logs.map((l) => l.text).join("\n");
   return ["EIO", "i/o error", "be26-secret-path", "upload_tmpfile", "    at "].filter((s) => text.includes(s));
@@ -37,6 +39,63 @@ for (const api of ["contact", "recruit"]) {
   add(`BE-10 ${api} 상한 초과 파싱 오류 응답 모양 그대로 400 {error}`,
     !parseErr.rejected && parseErr.response.status === 400 && Object.keys(parseErr.response.body).join() === "error" && parseErr.sendMailCalls === 0, parseErr.response);
 }
+
+// BE-04 (대표 결정 2026-12-05): 수신 주소 기본값 contactsaegyeol@, 빈 값·잘못된 값은 기본값, 잘못된 값만 경고 1줄(값 없음), 서버 시작 막지 않음.
+// HP-BE-27: sendMail 실패·오류 처리기 로그에 원문·주소·스택 없음, 응답 그대로.
+const DEFAULT_TO = "contactsaegyeol@saegyeol.ai.kr";
+const MAIL_FAIL = { error: "메일 전송 중 오류가 발생했습니다." };
+const runSrv = (route, mode, rc) => JSON.parse(execFileSync("node", [path.join(SITE, "tests", "server-harness.cjs"), route, mode, rc], { cwd: SITE, encoding: "utf8", timeout: 30000 }).trim().split("\n").pop());
+const recWarn = (r) => r.logs.filter((l) => l.text.includes("CONTACT_RECIPIENT"));
+const logText = (r) => r.logs.map((l) => l.text).join("\n");
+const leak04 = (r) => ["be04-", "Bcc"].filter((x) => logText(r).includes(x) || JSON.stringify(r.response).includes(x));
+const leak27 = (r) => {
+  const text = JSON.stringify(r.response) + "\n" + logText(r);
+  return ["Invalid login", "Username", "be27-secret", "a@example.com", "apply@example.com", "535-5.7.8", "AUTH PLAIN", "    at "].filter((x) => text.includes(x));
+};
+for (const [kind, runner, targets] of [["api", run, ["contact", "recruit"]], ["server.js", runSrv, ["contact", "recruit"]]]) {
+  for (const t of targets) {
+    const byCase = Object.fromEntries(["unset", "empty", "blank", "valid", "invalid", "list", "crlf"].map((rc) => [rc, runner(t, "ok", rc)]));
+    runs.push(...Object.values(byCase));
+    const ok200 = (r) => !r.rejected && r.response && r.response.status === 200 && JSON.stringify(r.response.body) === '{"ok":true}' && r.sendMailCalls === 1;
+    add(`BE-04 ${kind} ${t} 기본값: 설정 없음·빈 값·공백이면 ${DEFAULT_TO}, 200, 경고 0`,
+      ["unset", "empty", "blank"].every((rc) => ok200(byCase[rc]) && byCase[rc].mailTo[0] === DEFAULT_TO && recWarn(byCase[rc]).length === 0),
+      ["unset", "empty", "blank"].map((rc) => ({ rc, to: byCase[rc].mailTo, response: byCase[rc].response, warn: recWarn(byCase[rc]).length })));
+    add(`BE-04 ${kind} ${t} 올바른 설정값은 그대로 사용, 경고 0`,
+      ok200(byCase.valid) && byCase.valid.mailTo[0] === "ops-inbox@example.com" && recWarn(byCase.valid).length === 0,
+      { to: byCase.valid.mailTo, warn: recWarn(byCase.valid).length });
+    add(`BE-04 ${kind} ${t} 잘못된 값(형식 아님·여러 주소·줄바꿈 헤더)은 기본값, 200, 경고 1줄, 로그·응답에 설정값 없음`,
+      ["invalid", "list", "crlf"].every((rc) => ok200(byCase[rc]) && byCase[rc].mailTo[0] === DEFAULT_TO && recWarn(byCase[rc]).length === 1 && recWarn(byCase[rc])[0].level === "warn" && leak04(byCase[rc]).length === 0),
+      ["invalid", "list", "crlf"].map((rc) => ({ rc, to: byCase[rc].mailTo, warn: recWarn(byCase[rc]).map((l) => l.text), leak: leak04(byCase[rc]) })));
+    if (kind === "server.js") {
+      add(`BE-04 server.js ${t} 모든 설정 경우에서 서버 시작(listen) 막지 않음`, Object.values(byCase).every((r) => r.listened), Object.fromEntries(Object.entries(byCase).map(([k, r]) => [k, r.listened])));
+    }
+    const fails = [1, 2, 3].map(() => runner(t, "sendFail", "unset"));
+    runs.push(...fails);
+    add(`HP-BE-27 ${kind} ${t} sendMail 실패 3회 모두 500 ${JSON.stringify(MAIL_FAIL)} 그대로`,
+      fails.every((r) => !r.rejected && r.response && r.response.status === 500 && JSON.stringify(r.response.body) === JSON.stringify(MAIL_FAIL) && r.sendMailCalls === 1),
+      fails.map((r) => r.response));
+    add(`HP-BE-27 ${kind} ${t} sendMail 실패 로그에 오류 원문·SMTP 응답·주소·스택 없음, 비식별 값(EAUTH, 535)만 1줄`,
+      fails.every((r) => leak27(r).length === 0 && r.logs.filter((l) => l.level === "error").length === 1 && /"code":"EAUTH"/.test(logText(r)) && /"responseCode":535/.test(logText(r))),
+      fails.map((r) => ({ leak: leak27(r), errors: r.logs.filter((l) => l.level === "error").map((l) => l.text) })));
+  }
+}
+const eh = runSrv("errorHandler", "ok", "unset");
+runs.push(eh);
+add("HP-BE-27 server.js 오류 처리기: 응답 500 그대로, 로그에 원문·주소·스택 없음, 비식별 값만",
+  eh.response && eh.response.status === 500 && JSON.stringify(eh.response.body) === '{"error":"요청 처리 중 오류가 발생했습니다."}' && leak27(eh).length === 0 && /"code":"ESOCKET"/.test(logText(eh)),
+  { response: eh.response, leak: leak27(eh), logs: eh.logs });
+
+// 소스: catch 에서 오류 객체 전체를 넘기는 로그 0, 두 구현(api/_utils.js·server.js)의 resolveRecipient·errorSummary 같음, .env.example 기본값
+const srcs = { "api/_utils.js": fs.readFileSync(path.join(SITE, "api", "_utils.js"), "utf8"), "api/contact.js": fs.readFileSync(path.join(SITE, "api", "contact.js"), "utf8"), "api/recruit.js": fs.readFileSync(path.join(SITE, "api", "recruit.js"), "utf8"), "server.js": fs.readFileSync(path.join(SITE, "server.js"), "utf8") };
+const rawErrLogs = Object.entries(srcs).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => /console\.(error|warn|log)\([^)]*,\s*err\s*\)/.test(l)).map(([ff, i]) => `${ff}:${i}`));
+add("HP-BE-27 api/*.js·server.js 에 오류 객체 전체를 넘기는 console 호출 0", rawErrLogs.length === 0, rawErrLogs);
+const fnSrc = (s, name) => { const m = s.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}$`, "m")); return m ? m[0] : null; };
+const same = ["resolveRecipient", "errorSummary"].map((n) => ({ n, same: fnSrc(srcs["api/_utils.js"], n) !== null && fnSrc(srcs["api/_utils.js"], n) === fnSrc(srcs["server.js"], n) }));
+const defLine = (s) => (s.match(/^const DEFAULT_RECIPIENT = "([^"]+)";$/m) || [])[1];
+add("BE-04 api/_utils.js·server.js 의 기본값·resolveRecipient·errorSummary 같음", same.every((x) => x.same) && defLine(srcs["api/_utils.js"]) === DEFAULT_TO && defLine(srcs["server.js"]) === DEFAULT_TO, { same, utils: defLine(srcs["api/_utils.js"]), server: defLine(srcs["server.js"]) });
+const envEx = fs.readFileSync(path.join(SITE, ".env.example"), "utf8");
+add("BE-04 .env.example CONTACT_RECIPIENT 기본값", /^CONTACT_RECIPIENT=contactsaegyeol@saegyeol\.ai\.kr$/m.test(envEx) && !/^CONTACT_RECIPIENT=contact@/m.test(envEx), envEx.split("\n").filter((l) => l.includes("CONTACT_RECIPIENT")));
+
 add("실제 메일 발송 0, 네트워크 연결 시도 0 (모든 실행)", runs.every((r) => r.netAttempts.length === 0), runs.flatMap((r) => r.netAttempts));
 
 // BE-10 상한 값이 서버·서버리스·화면에서 같음

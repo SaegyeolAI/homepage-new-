@@ -40,15 +40,57 @@ const BE_ALLOWED = [
   /^\+      buffer = await fs\.readFile\(uploadedFile\.filepath\);$/, /^\+    \} catch \{$/, /^\+      console\.error\("(문의|채용 지원) 첨부 파일 읽기 오류"\);$/,
   /^\+      return res\.status\(500\)\.json\(\{ error: "메일 전송 중 오류가 발생했습니다\." \}\);$/, /^\+    \}$/,
 ];
-const apiBad = apiChanged.filter((l) => !BE_ALLOWED.some((re) => re.test(l)));
-add("P-04 api/*.js diff 가 대표 결정 BE-10·BE-26 허락 줄 안에만(_utils·contact·recruit)", apiFiles.every((f) => ["api/_utils.js", "api/contact.js", "api/recruit.js"].includes(f)) && apiBad.length === 0, "", { files: apiFiles, notAllowed: apiBad }, "대표 결정 2026-12-04 BE-10·BE-26");
-// server.js diff 가 helmet CSP 지시어 줄과 대표 결정 BE-10 상한 줄(FILE_LIMIT 와 그 주석) 안에만
+// 대표 결정으로 바뀐 보존 항목(BE-04·HP-BE-27, 2026-12-05): 수신 주소 기본값 contactsaegyeol@ 과 빈 값·잘못된 값 처리,
+// catch 로그를 비식별 값으로. 허락 줄은 정규식이 아니라 글자 그대로 맞춥니다(api/_utils.js·contact.js·recruit.js·server.js 공통).
+const BE04_27_EXACT = new Set([
+  "+",
+  "+    console.error(\"문의 전송 오류:\", errorSummary(err)); // BE-27: 비식별 값만",
+  "+    console.error(\"채용 지원 전송 오류:\", errorSummary(err)); // BE-27: 비식별 값만",
+  "+  DEFAULT_RECIPIENT,",
+  "+  console.error(\"요청 처리 오류:\", errorSummary(err)); // BE-27: 비식별 값만",
+  "+  console.warn(\"[mail] CONTACT_RECIPIENT 값이 이메일 형식이 아니어서 기본 수신 주소를 씁니다.\");",
+  "+  const e = err && typeof err === \"object\" ? err : {};",
+  "+  const out = {};",
+  "+  const value = String(raw ?? \"\").trim();",
+  "+  errorSummary,",
+  "+  if (!value) return DEFAULT_RECIPIENT;",
+  "+  if (Number.isInteger(e.responseCode)) out.responseCode = e.responseCode;",
+  "+  if (RECIPIENT_RE.test(value)) return value;",
+  "+  if (typeof e.code === \"string\" && /^[A-Z0-9_]{1,40}$/.test(e.code)) out.code = e.code;",
+  "+  if (typeof e.name === \"string\" && /^[A-Za-z]{1,40}$/.test(e.name)) out.name = e.name;",
+  "+  resolveRecipient,",
+  "+  return DEFAULT_RECIPIENT;",
+  "+  return JSON.stringify(out);",
+  "+  validateFile, checkOrigin, transporter, errorSummary,",
+  "+// BE-04 (대표 결정 2026-12-05): 문의·채용 메일 수신 주소. 채용도 같은 변수(CONTACT_RECIPIENT)를 쓴다.",
+  "+// BE-04 (대표 결정 2026-12-05): 수신 주소. 비면 기본값, 이메일 형식이 아니면 기본값 + 경고 1줄(값은 남기지 않음).",
+  "+// BE-27: catch 로그에는 비식별 값(name, code, responseCode)만. api/_utils.js 의 errorSummary 와 같게 유지할 것.",
+  "+// BE-27: catch 에서 오류 객체 전체 대신 비식별 값(name, code, responseCode)만 로그에 남긴다.",
+  "+// 비어 있으면 기본값을 쓰고, 이메일 형식이 아니면 기본값을 쓰고 경고 1줄을 남긴다(설정값은 로그에 남기지 않음).",
+  "+// 서버 시작은 막지 않는다. api/_utils.js 의 resolveRecipient 와 같게 유지할 것.",
+  "+// 서버 시작은 막지 않는다. server.js 의 resolveRecipient 와 같게 유지할 것.",
+  "+// 오류 원문·SMTP 응답·주소·스택은 넣지 않는다. server.js 의 errorSummary 와 같게 유지할 것.",
+  "+const DEFAULT_RECIPIENT = \"contactsaegyeol@saegyeol.ai.kr\";",
+  "+const RECIPIENT = resolveRecipient(process.env.CONTACT_RECIPIENT);",
+  "+const RECIPIENT_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/;",
+  "+function errorSummary(err) {",
+  "+function resolveRecipient(raw) {",
+  "+}",
+  "-    console.error(\"문의 전송 오류:\", err);",
+  "-    console.error(\"채용 지원 전송 오류:\", err);",
+  "-  console.error(\"요청 처리 오류:\", err);",
+  "-  validateFile, checkOrigin, transporter,",
+  "-const RECIPIENT = process.env.CONTACT_RECIPIENT || \"contact@saegyeol.ai.kr\";"
+]);
+const apiBad = apiChanged.filter((l) => !BE_ALLOWED.some((re) => re.test(l)) && !BE04_27_EXACT.has(l));
+add("P-04 api/*.js diff 가 대표 결정 BE-10·BE-26·BE-04·HP-BE-27 허락 줄 안에만(_utils·contact·recruit)", apiFiles.every((f) => ["api/_utils.js", "api/contact.js", "api/recruit.js"].includes(f)) && apiBad.length === 0, "", { files: apiFiles, notAllowed: apiBad }, "대표 결정 2026-12-04 BE-10·BE-26, 2026-12-05 BE-04·HP-BE-27");
+// server.js diff 가 helmet CSP 지시어 줄, 대표 결정 BE-10 상한 줄(FILE_LIMIT 와 그 주석), BE-04·HP-BE-27 허락 줄 안에만
 const sdiff = execFileSync("git", ["diff", "-U0", "467db06", "--", "server.js"], { cwd: SITE, encoding: "utf8" });
 // 들여쓰기 없는 줄(FILE_LIMIT 와 주석)도 보도록 모든 바뀐 줄을 봅니다.
 const changed = sdiff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
 const cspKeys = /^(?:[+-])\s+(defaultSrc|scriptSrc|styleSrc|fontSrc|imgSrc|connectSrc|frameSrc|frameAncestors|objectSrc|baseUri|formAction|upgradeInsecureRequests):/;
 const be10Server = /^[+-](\/\/ (파일 업로드 크기 제한|프론트엔드\((MAX_UPLOAD_BYTES|src\/content\/limits\.js)\) 및 서버리스 핸들러)|const FILE_LIMIT = (4\.5|4) \* 1024 \* 1024;$)/;
-add("server.js diff 가 helmet CSP 지시어 줄과 BE-10 상한 줄 안에만", changed.length > 0 && changed.every((l) => cspKeys.test(l) || be10Server.test(l)), "", changed);
+add("server.js diff 가 helmet CSP 지시어 줄, BE-10 상한 줄, BE-04·HP-BE-27 허락 줄 안에만", changed.length > 0 && changed.every((l) => cspKeys.test(l) || be10Server.test(l) || BE04_27_EXACT.has(l)), "", changed.filter((l) => !(cspKeys.test(l) || be10Server.test(l) || BE04_27_EXACT.has(l))));
 // P-05, P-06
 const mailtoImpl = impl.links.filter((l) => l.href.startsWith("mailto:") && !l.href.includes("watson"));
 const csTexts = Object.values(impl.mailText).flat().filter((m) => !m.startsWith("watson"));

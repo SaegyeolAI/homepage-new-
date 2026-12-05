@@ -2,7 +2,30 @@ require("dotenv").config();
 const path = require("path");
 const nodemailer = require("nodemailer");
 
-const RECIPIENT = process.env.CONTACT_RECIPIENT || "contact@saegyeol.ai.kr";
+// BE-04 (대표 결정 2026-12-05): 문의·채용 메일 수신 주소. 채용도 같은 변수(CONTACT_RECIPIENT)를 쓴다.
+// 비어 있으면 기본값을 쓰고, 이메일 형식이 아니면 기본값을 쓰고 경고 1줄을 남긴다(설정값은 로그에 남기지 않음).
+// 서버 시작은 막지 않는다. server.js 의 resolveRecipient 와 같게 유지할 것.
+const DEFAULT_RECIPIENT = "contactsaegyeol@saegyeol.ai.kr";
+const RECIPIENT_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+function resolveRecipient(raw) {
+  const value = String(raw ?? "").trim();
+  if (!value) return DEFAULT_RECIPIENT;
+  if (RECIPIENT_RE.test(value)) return value;
+  console.warn("[mail] CONTACT_RECIPIENT 값이 이메일 형식이 아니어서 기본 수신 주소를 씁니다.");
+  return DEFAULT_RECIPIENT;
+}
+const RECIPIENT = resolveRecipient(process.env.CONTACT_RECIPIENT);
+
+// BE-27: catch 에서 오류 객체 전체 대신 비식별 값(name, code, responseCode)만 로그에 남긴다.
+// 오류 원문·SMTP 응답·주소·스택은 넣지 않는다. server.js 의 errorSummary 와 같게 유지할 것.
+function errorSummary(err) {
+  const e = err && typeof err === "object" ? err : {};
+  const out = {};
+  if (typeof e.name === "string" && /^[A-Za-z]{1,40}$/.test(e.name)) out.name = e.name;
+  if (typeof e.code === "string" && /^[A-Z0-9_]{1,40}$/.test(e.code)) out.code = e.code;
+  if (Number.isInteger(e.responseCode)) out.responseCode = e.responseCode;
+  return JSON.stringify(out);
+}
 const MAX_NAME = 100;
 const MAX_MESSAGE = 5000;
 // 파일 업로드 크기 제한 4MB (BE-10, 대표 결정 2026-12-04). Vercel 서버리스 함수의 request body 한도(4.5MB)보다
@@ -84,6 +107,9 @@ const transporter = nodemailer.createTransport({
 
 module.exports = {
   RECIPIENT,
+  DEFAULT_RECIPIENT,
+  resolveRecipient,
+  errorSummary,
   MAX_NAME,
   MAX_MESSAGE,
   FILE_LIMIT,

@@ -69,7 +69,28 @@ const apiLimiter = rateLimit({
   },
 });
 
-const RECIPIENT = process.env.CONTACT_RECIPIENT || "contact@saegyeol.ai.kr";
+// BE-04 (대표 결정 2026-12-05): 수신 주소. 비면 기본값, 이메일 형식이 아니면 기본값 + 경고 1줄(값은 남기지 않음).
+// 서버 시작은 막지 않는다. api/_utils.js 의 resolveRecipient 와 같게 유지할 것.
+const DEFAULT_RECIPIENT = "contactsaegyeol@saegyeol.ai.kr";
+const RECIPIENT_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+function resolveRecipient(raw) {
+  const value = String(raw ?? "").trim();
+  if (!value) return DEFAULT_RECIPIENT;
+  if (RECIPIENT_RE.test(value)) return value;
+  console.warn("[mail] CONTACT_RECIPIENT 값이 이메일 형식이 아니어서 기본 수신 주소를 씁니다.");
+  return DEFAULT_RECIPIENT;
+}
+const RECIPIENT = resolveRecipient(process.env.CONTACT_RECIPIENT);
+
+// BE-27: catch 로그에는 비식별 값(name, code, responseCode)만. api/_utils.js 의 errorSummary 와 같게 유지할 것.
+function errorSummary(err) {
+  const e = err && typeof err === "object" ? err : {};
+  const out = {};
+  if (typeof e.name === "string" && /^[A-Za-z]{1,40}$/.test(e.name)) out.name = e.name;
+  if (typeof e.code === "string" && /^[A-Z0-9_]{1,40}$/.test(e.code)) out.code = e.code;
+  if (Number.isInteger(e.responseCode)) out.responseCode = e.responseCode;
+  return JSON.stringify(out);
+}
 const MAX_NAME = 100;
 const MAX_MESSAGE = 5000;
 // 파일 업로드 크기 제한 4MB (BE-10): Vercel 서버리스 함수의 request body 한도(4.5MB)보다 낮게 둔다.
@@ -179,7 +200,7 @@ app.post("/api/contact", apiLimiter, uploadContact.single("file"), async (req, r
     await transporter.sendMail(mailOptions);
     res.json({ ok: true });
   } catch (err) {
-    console.error("문의 전송 오류:", err);
+    console.error("문의 전송 오류:", errorSummary(err)); // BE-27: 비식별 값만
     res.status(500).json({ error: "메일 전송 중 오류가 발생했습니다." });
   }
 });
@@ -229,7 +250,7 @@ app.post("/api/recruit", apiLimiter, upload.single("file"), async (req, res) => 
     await transporter.sendMail(mailOptions);
     res.json({ ok: true });
   } catch (err) {
-    console.error("채용 지원 전송 오류:", err);
+    console.error("채용 지원 전송 오류:", errorSummary(err)); // BE-27: 비식별 값만
     res.status(500).json({ error: "메일 전송 중 오류가 발생했습니다." });
   }
 });
@@ -252,7 +273,7 @@ app.use((err, _req, res, next) => {
     return res.status(413).json({ error: `파일 크기는 ${Math.floor(FILE_LIMIT / 1024 / 1024 * 10) / 10}MB를 초과할 수 없습니다.` });
   }
   if (err.status) return res.status(err.status).json({ error: err.message });
-  console.error("요청 처리 오류:", err);
+  console.error("요청 처리 오류:", errorSummary(err)); // BE-27: 비식별 값만
   return res.status(500).json({ error: "요청 처리 중 오류가 발생했습니다." });
 });
 
