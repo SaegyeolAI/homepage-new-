@@ -99,10 +99,11 @@ checks.push({ id: "src/content 밖 한글 리터럴 0", pass: offenders.length =
 // PENDING 키
 const copySrc = fs.readFileSync(path.join(SITE, "src/content/copy.ko.js"), "utf8");
 const pendingKeys = ["links.csMail", "home.steps.title", "home.hero.cta.primary", "home.company.title", "home.hero.mock.head", "SITE_FLAGS.yeoulPricingCard", "footer.business.address", "team.*, recruit.*", "footer.links.team, footer.links.recruit", "SITE_FLAGS.themeToggle"];
-const { PENDING } = await import(path.join(SITE, "src/content/copy.ko.js")).catch(() => ({ PENDING: null }));
-const pend = PENDING || [];
+// 확정된 키는 DECIDED 로 옮겼습니다(REV-FE-20261205-02). PENDING 과 DECIDED 합집합에서 키와 근거를 찾습니다
+const { PENDING, DECIDED } = await import(path.join(SITE, "src/content/copy.ko.js")).catch(() => ({ PENDING: null, DECIDED: null }));
+const pend = [...(PENDING || []), ...(DECIDED || [])];
 const missing = pendingKeys.filter((k) => !pend.some((p) => p.key === k && p.basis));
-checks.push({ id: "PENDING 표 키·근거", pass: missing.length === 0 && copySrc.includes("PENDING"), detail: missing });
+checks.push({ id: "PENDING·DECIDED 표 키·근거", pass: missing.length === 0 && copySrc.includes("PENDING"), detail: missing });
 
 // em dash 0건 (법률 본문 제외): src 와 빌드 결과 화면 글자
 const dashHits = [];
