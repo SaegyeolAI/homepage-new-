@@ -1,4 +1,4 @@
-// 화면 글자 한곳 모음 (명세 ADR-10). 키는 원고 01-homepage-copy-v2.md 0.3.3 의 절 번호를 따릅니다.
+// 화면 글자 한곳 모음 (명세 ADR-10). 키는 원고 01-homepage-copy-v2.md 0.5.1 의 절 번호를 따릅니다.
 // 기준판: 시안 outputs/homepage-v2-draft/*.html (2026-12-04 11:12판), 생성기 gen_boards.py.
 // 메일 주소는 links.js 의 값을 받아 끼웁니다. 여기에는 주소를 직접 쓰지 않습니다.
 import { UPLOAD_LIMIT_LABEL as LIM } from "./limits.js";
@@ -8,23 +8,25 @@ export const PENDING = [
   { key: "home.steps.title", value: "소유권이 확인된 서비스만 안전하게 점검합니다.", basis: "QA-HP-20261204-03" },
   { key: "home.hero.cta.primary", value: "여울 살펴보기", basis: "QA-HP-20261204-22" },
   { key: "home.company.title", value: "새결은 레드티밍과 모의해킹을 하는 보안 스타트업입니다.", basis: "QA-HP-20261204-22" },
-  { key: "home.hero.mock.head", value: "보고서 요약", basis: "QA-HP-20261204-21 조건" },
   { key: "SITE_FLAGS.yeoulPricingCard", value: "true (도입 문의 카드와 마무리 CTA 둘 다 표시)", basis: "여울 끝 CTA 중복" },
   { key: "footer.business.address", value: "부산광역시 해운대구 좌동순환로8번길 78", basis: "QA-HP-20261204-23 (원고 2-2 대표 지시 12-03)" },
-  { key: "team.*, recruit.*", value: "지금 team.jsx 문구에서 v5.0 7장 금지 표기(em dash, 영어 병기 라벨, 해요체)만 뺀 값. 팀원 카드는 대표 1장(대표 결정 2026-12-05 15:54)인데 team.lead(\"새결의 팀은 … 사람들로 구성됩니다\"), team.membersTitle(\"새결을 만드는 사람들\")은 지금 문구 유지", basis: "명세 11장 Q-3 기획 리더 원고 대기, DSN-20261205-01 D-3 (1인 기준 문구 재작성 대기)" },
-  { key: "footer.links.team, footer.links.recruit", value: "표시 (새결 묶음에 팀 소개, 채용)", basis: "대표 결정 3. 시안 밖 추가" },
 ];
 
 // 대표 결정으로 확정된 자리 (REV-FE-20261205-02 리더 결정: PENDING 에서 옮김). 근거 기록은 그대로 둡니다.
 export const DECIDED = [
   { key: "links.csMail", value: "contactsaegyeol@saegyeol.ai.kr (links.js, 시안 글자와 같음)", basis: "대표 결정 2026-12-05 15:54 (확정, DSN-20261205-01 F-8). 이전 근거: 대표 결정 2, QA-HP-20261204-04" },
   { key: "SITE_FLAGS.themeToggle", value: "true (다크 화면 포함 확정)", basis: "대표 결정 2026-12-05 15:54 (확정, DSN-20261205-01 1.6). 이전 근거: 대표 결정 3, QA-HP-20261204-14" },
+  { key: "home.hero.mock.head", value: "비전문가용 보고서", basis: "대표 결정 2026-12-05 18:22 (D-1, 제품 이름에 맞춤). 이전 근거: QA-HP-20261204-21" },
+  { key: "team.title, team.lead, team.motto, team.values", value: "원고 0.5.1 14-1", basis: "대표 결정 2026-12-05 18:50 B, 18:54, 대표 선택 2026-12-05 (02-B, 03-A)" },
+  { key: "recruit.*", value: "삭제", basis: "대표 결정 2026-12-05 18:50 A" },
+  { key: "team.membersTitle, team.members[0]", value: "원고 0.5.0 14-2", basis: "대표 결정 2026-12-05 18:22, 18:50" },
+  { key: "footer.links.team", value: "표시 (팀 소개만)", basis: "대표 결정 3 (12-04), 대표 결정 2026-12-05 18:50 A (채용 링크 삭제)" },
 ];
 
 export const SITE_FLAGS = {
   yeoulPricingCard: true, // PENDING
   themeToggle: true, // 대표 결정 2026-12-05 15:54 (확정)
-  footerTeamLinks: true, // PENDING (footer.links.team, footer.links.recruit)
+  footerTeamLinks: true, // 대표 결정 3 (12-04), 2026-12-05 18:50 A (footer.links.team)
 };
 
 // P-18: 경로별 탭 제목·검색 설명 (원고 1-2. 원고에 없는 화면은 지금 app.jsx 값)
@@ -34,7 +36,7 @@ export const pages = {
   faq: ["자주 묻는 질문 | 새결", "여울 점검 전에 많이 확인하시는 질문과 답입니다."],
   // 기획 리더 확인 대기 (원고 1-2 개발 메모, recheck2 non_blocking)
   contact: ["문의 | 새결", "여울 점검 문의와 보안 문의를 메일이나 양식으로 보내실 수 있습니다."],
-  team: ["팀 소개 | 새결", "한국어 AI 에이전트 보안을 연구하고 만드는 새결 팀을 소개합니다."],
+  team: ["팀 소개 | 새결", "새결이 일하는 기준 세 가지와 대표 소개입니다."],
   privacy: ["개인정보처리방침 | 새결", "새결 개인정보처리방침입니다."],
   terms: ["이용약관 | 새결", "새결 홈페이지 이용약관입니다."],
 };
@@ -86,8 +88,7 @@ export const footer = {
     faq: "자주 묻는 질문",
     company: "회사 소개",
     contact: "문의",
-    team: "팀 소개", // PENDING 대표 결정 3 (시안 밖 추가, P-16)
-    recruit: "채용", // PENDING 대표 결정 3 (시안 밖 추가, P-16)
+    team: "팀 소개", // 대표 결정 3 (시안 밖 추가, P-16)
     instagram: "Instagram",
     mail: "메일",
   },
@@ -106,7 +107,7 @@ export const home = {
     cta: { primary: "여울 살펴보기", secondary: "점검 문의" }, // primary: PENDING home.hero.cta.primary
     mock: {
       url: "yeoul.example/report",
-      head: "보고서 요약", // PENDING home.hero.mock.head
+      head: "보고서 요약", // 대표 결정 2026-12-05 18:22 (D-1)
       host: "shop.example.com",
       confirmed: "확정 1건",
       notFound: "찾지 못함 3건",
@@ -333,8 +334,7 @@ export const contact = {
   },
 };
 
-// 팀 소개 화면 (시안 없음, PENDING team.*: 지금 team.jsx 문구에서 v5.0 7장 금지 표기만 뺀 값. 기획 리더 원고 대기 Q-3)
-// 대표 결정 2026-12-05 15:54: 두 번째 팀원 카드 삭제(카드 1장). 머리말·소제목이 여러 명을 말하는 문제는 기획 리더 1인 기준 재작성 대기(DSN-20261205-01 D-3)
+// 팀 소개: 원고 0.5.1 14장 (대표 결정 2026-12-05 18:50, 18:54, 대표 선택 02-B·03-A)
 export const team = {
   title: "AI 보안을 믿고 맡길 수 있는 팀",
   lead: "오펜시브 시큐리티 · LLM 연구 · 한국형 컴플라이언스. 새결의 팀은 한국 AI 에이전트 환경을 깊이 연구해 온 사람들로 구성됩니다.",
@@ -342,39 +342,4 @@ export const team = {
   members: [
     { id: "ceo", name: "황지후", role: "CEO / Founder", bio: "소프트웨어로 세상을 바꾸는, 더 나은 세상을 꿈꾸다.", sub: "포트폴리오 보기 (노션)", label: "황지후 포트폴리오 (노션, 새 창)" },
   ],
-};
-
-// 채용 (PENDING recruit.*: 지금 team.jsx 문구 기준. 오류 문구는 N-2 로 서버 원문을 쓰지 않게 되어 문의 양식 문구 꼴을 따름. Q-3)
-export const recruit = {
-  title: "함께할 사람을 찾습니다.",
-  body: (mail) => `이력서, 프로젝트, 글, 발표 영상. 형식은 자유입니다. 새결이 풀고 있는 문제에 흥미가 있다면 가볍게라도 보내 주십시오. 자유 형식의 포트폴리오를 ${mail}로 전달합니다.`,
-  tagsLabel: "모집 분야",
-  tags: ["Offensive Eng.", "LLM Researcher", "Compliance", "Product Design", "Open Application"],
-  form: {
-    label: "채용 지원 양식",
-    name: { label: "이름", placeholder: "홍길동" },
-    email: { label: "이메일", placeholder: "you@mail.kr" },
-    file: {
-      label: "포트폴리오",
-      empty: "파일을 선택하거나 여기로 끌어다 놓으십시오",
-      formats: `PDF, PPT, DOC, ZIP, PNG, JPG (최대 ${LIM})`,
-      overNote: (mail) => `영상 파일이나 ${LIM}를 초과하는 파일은 ${mail}로 직접 보내 주십시오.`,
-    },
-    sendTo: (mail) => `${mail}로 전송됩니다`,
-    submit: "지원하기",
-    sending: "전송 중",
-    success: "지원서가 전송되었습니다.",
-    error: {
-      general: "지원서를 제출하지 못했습니다. 잠시 후 다시 제출하거나 메일로 보내 주십시오.",
-      rateLimit: "짧은 시간에 제출이 여러 번 들어와 잠시 막아 두었습니다. 잠시 후 다시 제출하거나 메일로 보내 주십시오.",
-      nameRequired: "이름을 입력해 주십시오.",
-      emailRequired: "이메일을 입력해 주십시오.",
-      emailFormat: "이메일 형식이 올바르지 않습니다. you@example.com처럼 @와 도메인까지 입력해 주십시오.",
-      nameLength: "이름은 100자까지 입력할 수 있습니다.",
-      fileRequired: "포트폴리오 파일을 첨부해 주십시오.",
-      fileSize: `첨부 파일이 ${LIM}를 넘습니다. 더 큰 파일은 메일로 보내 주십시오.`,
-      fileType: "PDF, PPT, DOC, ZIP, PNG, JPG 파일만 보낼 수 있습니다. 다른 형식은 메일로 보내 주십시오.",
-      fileMismatch: "파일 확장자와 실제 형식이 다릅니다. 원래 형식으로 다시 저장해 올리거나 메일로 보내 주십시오.",
-    },
-  },
 };

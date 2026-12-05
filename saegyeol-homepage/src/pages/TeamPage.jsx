@@ -1,12 +1,11 @@
-// 팀 소개 (시안 없음: v2 디자인 시스템 부품만으로 구성, 디자인 리더 시안 대기 Q-1). P-07a, P-08
+// 팀 소개 (시안 없음: v2 디자인 시스템 부품만으로 구성, 디자인 리더 시안 대기 Q-1). P-07a. P-08 은 대표 결정 2026-12-05 18:50 으로 폐지
 // P-07b(두 번째 팀원 카드)는 대표 결정 2026-12-05 15:54 로 삭제(DSN-20261205-01 F-6)
-import { Section, TwoCol, FlexRow } from "../ds/layout.jsx";
+import { Section, FlexRow } from "../ds/layout.jsx";
 import { H1, H2, Text } from "../ds/text.jsx";
 import { Icon } from "../ds/icons.jsx";
 import { ExternalLink } from "../ds/route.jsx";
 import { ClosingCTA } from "../domain/chrome.jsx";
-import { RecruitForm } from "../domain/forms.jsx";
-import { team, recruit } from "../content/copy.ko.js";
+import { team } from "../content/copy.ko.js";
 import { links } from "../content/links.js";
 
 const NOTION = { ceo: links.notionCeo };
@@ -40,20 +39,7 @@ export function TeamPage() {
           <FlexRow basis={400} items={team.members.map((m) => [m.id, <MemberCard m={m} />])} />
         </div>
       </Section>
-      <Section id="recruit" bg="foam">
-        <TwoCol variant="contact"
-          left={(
-            <>
-              <H2>{recruit.title}</H2>
-              <Text tone="reef" mb={24}>{recruit.body(links.csMail)}</Text>
-              <ul aria-label={recruit.tagsLabel} className="tags">
-                {recruit.tags.map((t) => <li key={t} className="tag">{t}</li>)}
-              </ul>
-            </>
-          )}
-          right={<RecruitForm />} />
-      </Section>
-      <ClosingCTA bg="white" />
+      <ClosingCTA bg="foam" />
     </>
   );
 }

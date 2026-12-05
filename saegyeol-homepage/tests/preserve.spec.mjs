@@ -23,7 +23,10 @@ add("P-01 문의 제출(파일 있음) 요청 모양", eq(req(base.contactWithFi
 // P-02
 add("P-02 60초 안 재제출 0건, 키 기록, 61초 뒤 1건", eq(base.cooldown, impl.cooldown) && impl.cooldown.secondWithin60s === 0 && impl.cooldown.after61s === 1, base.cooldown, impl.cooldown);
 // P-03
-add("P-03 accept 글자 같음", base.contactAccept === impl.contactAccept && base.recruitAccept === impl.recruitAccept, [base.contactAccept, base.recruitAccept], [impl.contactAccept, impl.recruitAccept]);
+add("P-03 문의 accept 글자 같음", base.contactAccept === impl.contactAccept, base.contactAccept, impl.contactAccept);
+// 대표 결정으로 폐지한 보존 항목(채용, 2026-12-05 18:50): 기준선 값은 baseline 칸에 기록만 하고, 통과 조건은 "없어졌는지"입니다.
+const RECRUIT_NOTE = "대표 결정 2026-12-05 18:50: 홈페이지 채용 전부 삭제, 받은 지원서 0건";
+add("P-03 채용 accept 폐지 (대표 결정 2026-12-05 18:50): 팀 소개 화면 첨부 칸 0개", impl.recruitFileInputs === 0, base.recruitAccept, { teamFileInputs: impl.recruitFileInputs }, RECRUIT_NOTE);
 // 대표 결정으로 바뀐 보존 항목(BE-10, 2026-12-04): 기준선은 4.5MB 경계, 구현본 기대값은 4MB 경계. 기준선 값은 기록만 하고 구현본을 4MB 기대값과 비교합니다.
 const FOUR_MB = 4 * 1024 * 1024;
 const uploadExpect = { overLimitFileRequests: 0, atLimitIncluded: true, atLimitSize: FOUR_MB };
@@ -134,7 +137,10 @@ add("P-15 화면 모드 light↔dark, saegyeol-theme-v3, 새로 고침 뒤 유�
 add("P-15·P-02 localStorage 키 집합 같음(새 키 없음)", eq(base.storage, impl.storage), base.storage, impl.storage);
 // P-16
 add("P-16 푸터 팀 소개 → #team", impl.footerTeam.hash === "#team" && impl.footerTeam.title === base.footerTeam.title, base.footerTeam, impl.footerTeam);
-add("P-16 푸터 채용 → #team 채용 섹션 제목이 첫 화면 안", impl.footerRecruit.hash === "#team" && impl.footerRecruit.headingInViewport, base.footerRecruit, impl.footerRecruit);
+add("P-16 푸터 채용 링크 폐지 (대표 결정 2026-12-05 18:50): 푸터 \"채용\" 0개, #recruit 요소 0개, #team 도착 scrollY 0, #recruit 주소는 홈",
+  impl.footerRecruitLinks === 0 && impl.recruitEl === false && impl.teamTop.hash === "#team" && impl.teamTop.scrollY === 0 && impl.teamTop.h1InViewport
+    && impl.recruitHash.title === TITLE.home && impl.recruitHash.bodyTextLen > 200,
+  base.footerRecruit, { footerRecruitLinks: impl.footerRecruitLinks, recruitEl: impl.recruitEl, teamTop: impl.teamTop, recruitHash: impl.recruitHash }, RECRUIT_NOTE);
 // P-17 (대표 결정 3 기본값: 사라짐 허용)
 add("P-17 플랜 자동 입력: v2 에 플랜 버튼 없음(대표 결정 3 기본값으로 사라짐, 기록만)", impl.pricingAutofill === null, base.pricingAutofill, impl.pricingAutofill, "대표 결정 3 (다)");
 // P-18
@@ -143,8 +149,13 @@ add("P-18 경로별 탭 제목·설명을 JS 로 바꿈", metaRows.every((r) => 
 // P-19
 add("P-19 정적 파일 200, canonical 같음", eq(base.statics, impl.statics) && base.canonical === impl.canonical, { statics: base.statics, canonical: base.canonical }, { statics: impl.statics, canonical: impl.canonical });
 // P-08
-add("P-08 채용 제출 요청 모양", eq(req(base.recruitFull), req(impl.recruitFull)), req(base.recruitFull), req(impl.recruitFull));
-add("P-08 셋 중 하나라도 비면 요청 0, 상한(4MB, 대표 결정 BE-10)+1 요청 0", eq(base.recruitMissing, impl.recruitMissing) && impl.recruitOverLimitRequests === 0, { missing: base.recruitMissing, over: base.recruitOverLimitRequests }, { missing: impl.recruitMissing, over: impl.recruitOverLimitRequests });
+add("P-08 채용 제출 폐지 (대표 결정 2026-12-05 18:50): 팀 소개 화면 양식 0개, 추출 중 /api/recruit 요청 0", impl.recruitForms === 0 && impl.recruitRequests === 0, req(base.recruitFull), { teamForms: impl.recruitForms, recruitRequests: impl.recruitRequests }, RECRUIT_NOTE);
+// src/ 아래(content/legal 제외) RecruitForm 0건, copy.ko.js 의 recruit 내보내기 없음
+const walkSrc = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkSrc(path.join(d, e.name)) : [path.join(d, e.name)]));
+const recruitFormHits = walkSrc(path.join(SITE, "src")).filter((f) => !f.includes(`${path.sep}content${path.sep}legal${path.sep}`) && fs.readFileSync(f, "utf8").includes("RecruitForm")).map((f) => path.relative(SITE, f));
+const copyMod = await import(path.join(SITE, "src/content/copy.ko.js"));
+add("P-08 채용 빈 칸·상한 검사 폐지 (대표 결정 2026-12-05 18:50): src 에 RecruitForm·recruit 문구 0건", recruitFormHits.length === 0 && copyMod.recruit === undefined,
+  base.recruitMissing, { recruitFormFiles: recruitFormHits, copyRecruitExport: typeof copyMod.recruit }, RECRUIT_NOTE);
 // 실행 중 외부 요청·CSP·console
 add("추출 중 127.0.0.1 밖 요청 0, CSP 위반 0, console error 0", impl.external.length === 0 && impl.csp.length === 0 && impl.consoleErrors.length === 0, null, { external: impl.external, csp: impl.csp, console: impl.consoleErrors });
 

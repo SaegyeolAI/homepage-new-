@@ -1,8 +1,8 @@
 // 양식 화면 시험 (acceptance "양식 화면"): Contact-states 대응표 15행, 서버 원문 비노출(N-2), 브라우저 검사, 두 번 클릭, 문의 진입점.
-// 모든 응답은 page.route 목 응답입니다. 실제 /api/contact·/api/recruit 로 보내지 않습니다(메일 발송 0).
+// 모든 응답은 page.route 목 응답입니다. 실제 /api/contact 로 보내지 않습니다(메일 발송 0). /api/recruit 목은 채용 폐지 뒤 요청이 새지 않는지 세는 데만 남깁니다.
 import path from "node:path";
 import { openSite, save, summary, EVIDENCE } from "./common.mjs";
-import { contact as CC, recruit as RC } from "../src/content/copy.ko.js";
+import { contact as CC } from "../src/content/copy.ko.js";
 import { UPLOAD_LIMIT_BYTES } from "../src/content/limits.js";
 
 const E = CC.form.error;
@@ -174,30 +174,33 @@ await row(15, "네트워크 끊김, JSON 이 아닌 200 → 오류(일반)", asy
   return { network: a, nonJson: b, expect: E.general, pass: a.got === E.general && a.requests === 1 && b.pass };
 });
 
-// N-2: 200 이외 응답 9종의 error 값을 DOM 전체(innerHTML, 속성)와 console 에 쓰지 않음. 채용 양식도 같음
+// N-2: 200 이외 응답 9종의 error 값을 DOM 전체(innerHTML, 속성)와 console 에 쓰지 않음.
+// 채용 양식은 대표 결정 2026-12-05 18:50 으로 폐지: 반복 대상은 문의만, 채용은 아래 폐지 검사로 양식이 없는지 봅니다.
+const RECRUIT_NOTE = "대표 결정 2026-12-05 18:50: 홈페이지 채용 전부 삭제, 받은 지원서 0건";
 const STATUSES = [400, 401, 403, 404, 405, 413, 429, 500, 503];
-for (const which of ["contact", "recruit"]) {
+for (const which of ["contact"]) {
   const leaks = [];
   for (const status of STATUSES) {
     const { page, reqs, consoleAll } = await contactPage({ respond: (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error: RAW, message: RAW }) }) });
-    if (which === "contact") {
-      await site.goto(page, "contact");
-      await fillValid(page);
-      await submit(page);
-    } else {
-      await site.goto(page, "team");
-      await page.fill("#rf-name", "지원자");
-      await page.fill("#rf-email", "apply@example.com");
-      await page.setInputFiles("#rf-file", file("cv.pdf", "application/pdf"));
-      await submit(page, "#rf-form");
-    }
+    await site.goto(page, "contact");
+    await fillValid(page);
+    await submit(page);
     await page.waitForTimeout(400);
     const html = await page.evaluate(() => document.documentElement.outerHTML);
-    const shown = await page.locator(`${which === "contact" ? "#cf-form" : "#rf-form"} [role=alert]`).innerText().catch(() => "");
+    const shown = await page.locator("#cf-form [role=alert]").innerText().catch(() => "");
     if (html.includes(RAW) || consoleAll.some((c) => c.includes(RAW)) || reqs.length !== 1) leaks.push({ status, inDom: html.includes(RAW), inConsole: consoleAll.some((c) => c.includes(RAW)), requests: reqs.length });
     rows.push({ id: `N-2 ${which} ${status}`, shown });
   }
   checks.push({ id: `N-2 ${which}: 응답 error 값 DOM·console 0건 (9종)`, pass: leaks.length === 0, detail: leaks });
+}
+const teamCount = async (sel) => {
+  const page = await site.page({ viewport: { width: 1440, height: 900 } });
+  await site.goto(page, "team");
+  return page.locator(sel).count();
+};
+{
+  const n = await teamCount("#rf-form");
+  checks.push({ id: "N-2 채용 양식 폐지 (대표 결정 2026-12-05 18:50): #team 에 #rf-form 0개", pass: n === 0, detail: { baseline: "N-2 recruit: 응답 error 값 DOM·console 0건 (9종)", teamRfForm: n, note: RECRUIT_NOTE } });
 }
 
 // 전송 중 버튼 두 번 클릭 → 요청 1건, 전송 중 문구·폭 고정
@@ -221,23 +224,12 @@ for (const which of ["contact", "recruit"]) {
   await page.locator("#cf-form").screenshot({ path: path.join(EVIDENCE, "screens", "state-success.png") }); // 이미지 이름: state-success.png (증거 스크린샷)
   checks.push({ id: "성공 뒤 양식 비움(P-01)", pass: after === CC.form.success && cleared.every((v) => v === ""), detail: { after, cleared } });
 }
-// 채용 양식: 빈 칸 오류·초점, 성공
+// 채용 양식 검사 폐지 (대표 결정 2026-12-05 18:50): 빈 칸 오류·초점, 성공 문구 검사를 "없어졌는지" 검사로 바꿈
 {
-  const { page, reqs } = await contactPage();
-  await site.goto(page, "team");
-  await submit(page, "#rf-form");
-  await page.waitForTimeout(150);
-  const focus = await page.evaluate(() => document.activeElement.id);
-  const got = [await errText(page, "rf-name"), await errText(page, "rf-email"), await errText(page, "rf-file")];
-  const expect = [RC.form.error.nameRequired, RC.form.error.emailRequired, RC.form.error.fileRequired];
-  checks.push({ id: "채용 양식 빈 칸 → 요청 0, 칸 오류, 첫 칸 초점", pass: reqs.length === 0 && focus === "rf-name" && JSON.stringify(got) === JSON.stringify(expect), detail: { requests: reqs.length, focus, got } });
-  await page.fill("#rf-name", "지원자");
-  await page.fill("#rf-email", "apply@example.com");
-  await page.setInputFiles("#rf-file", file("cv.pdf", "application/pdf"));
-  await submit(page, "#rf-form");
-  await page.waitForTimeout(400);
-  const ok = await page.locator("#rf-form [role=status]").innerText();
-  checks.push({ id: "채용 양식 성공 문구, 요청 1건", pass: reqs.length === 1 && ok === RC.form.success, detail: { requests: reqs.length, ok } });
+  const n = await teamCount("#rf-name");
+  checks.push({ id: "채용 양식 빈 칸 검사 폐지 (대표 결정 2026-12-05 18:50): #rf-name 0개", pass: n === 0, detail: { baseline: "채용 양식 빈 칸 → 요청 0, 칸 오류, 첫 칸 초점", teamRfName: n, note: RECRUIT_NOTE } });
+  const copyMod = await import("../src/content/copy.ko.js");
+  checks.push({ id: "채용 양식 성공 문구 폐지 (대표 결정 2026-12-05 18:50): copy.ko.js recruit 내보내기 없음", pass: copyMod.recruit === undefined, detail: { baseline: "채용 양식 성공 문구, 요청 1건", copyRecruitExport: typeof copyMod.recruit, note: RECRUIT_NOTE } });
 }
 
 // 모든 문의 진입점 → #contact 화면

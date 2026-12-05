@@ -28,9 +28,9 @@ function diff(a, b) {
 
 const SCREENS = [["home", "Main"], ["product", "Product"], ["faq", "FAQ"], ["contact", "Contact"]];
 const WIDTHS = [[1440, ""], [390, "-mobile"]];
-// 허용 차이 (명세 acceptance 문구): (1) links.csMail 기본값으로 바뀐 메일 글자 (2) 푸터 "팀 소개", "채용"
+// 허용 차이 (명세 acceptance 문구): (1) links.csMail 기본값으로 바뀐 메일 글자 (2) 푸터 "팀 소개" (푸터 "채용"은 대표 결정 2026-12-05 18:50 으로 삭제)
 // (3) 리뷰 R-1 결정(N-a): 시안 푸터 로고 자리표시 글자 "logo.png" 한 줄이 실제 로고 이미지로 바뀜. 이미지 이름: logo.png(시안 자리표시 글자), logo-h64.png
-const ALLOWED_ADDED_FOOTER = ["팀 소개", "채용"];
+const ALLOWED_ADDED_FOOTER = ["팀 소개"];
 // (4) 대표 결정 BE-10(2026-12-04): 시안 글자 "4.5MB"가 첨부 상한 표시 글자(limits.js UPLOAD_LIMIT_LABEL, 4MB)로 바뀜. 메일 글자처럼 시안 쪽을 바꿔 넣고 비교합니다.
 const BOARD_LIMIT_LABEL = "4.5MB";
 
@@ -58,7 +58,7 @@ try {
         const d = diff(boardLines, lines(it[part]));
         const allowed = [], other = [], review = [];
         for (const x of d) {
-          if (part === "footer" && x.op === "+" && ALLOWED_ADDED_FOOTER.includes(x.line)) allowed.push({ ...x, why: "허용(2) 푸터 팀 소개·채용" });
+          if (part === "footer" && x.op === "+" && ALLOWED_ADDED_FOOTER.includes(x.line)) allowed.push({ ...x, why: "허용(2) 푸터 팀 소개" });
           else if (part === "footer" && x.op === "-" && x.line === "logo.png") allowed.push({ ...x, why: "허용(3) R-1: 시안 푸터 로고 자리표시 글자를 실제 로고 이미지(logo-h64.png)로 바꿈" }); // 이미지 이름: logo.png(시안 자리표시 글자), logo-h64.png
           else other.push(x);
         }
@@ -98,7 +98,7 @@ checks.push({ id: "src/content 밖 한글 리터럴 0", pass: offenders.length =
 
 // PENDING 키
 const copySrc = fs.readFileSync(path.join(SITE, "src/content/copy.ko.js"), "utf8");
-const pendingKeys = ["links.csMail", "home.steps.title", "home.hero.cta.primary", "home.company.title", "home.hero.mock.head", "SITE_FLAGS.yeoulPricingCard", "footer.business.address", "team.*, recruit.*", "footer.links.team, footer.links.recruit", "SITE_FLAGS.themeToggle"];
+const pendingKeys = ["links.csMail", "home.steps.title", "home.hero.cta.primary", "home.company.title", "home.hero.mock.head", "SITE_FLAGS.yeoulPricingCard", "footer.business.address", "team.title, team.lead, team.motto, team.values", "recruit.*", "team.membersTitle, team.members[0]", "footer.links.team", "SITE_FLAGS.themeToggle"];
 // 확정된 키는 DECIDED 로 옮겼습니다(REV-FE-20261205-02). PENDING 과 DECIDED 합집합에서 키와 근거를 찾습니다
 const { PENDING, DECIDED } = await import(path.join(SITE, "src/content/copy.ko.js")).catch(() => ({ PENDING: null, DECIDED: null }));
 const pend = [...(PENDING || []), ...(DECIDED || [])];

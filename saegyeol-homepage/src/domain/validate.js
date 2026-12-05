@@ -1,4 +1,4 @@
-// 브라우저 검사 (원고 6-3 표). 서버(api/contact.js, recruit.js, _utils.js)와 같은 규칙입니다.
+// 브라우저 검사 (원고 6-3 표). 서버(api/contact.js, _utils.js)와 같은 규칙입니다.
 // 오류 키만 돌려주고 문구는 copy.ko.js 에서 고릅니다.
 import { EMAIL_RE, MAX_NAME, MIN_MESSAGE, MAX_MESSAGE, UPLOAD_LIMIT_BYTES, UPLOAD_ACCEPT, MIME_EXT_MAP } from "../content/limits.js";
 

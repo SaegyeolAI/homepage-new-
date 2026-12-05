@@ -11,6 +11,8 @@ const LIMITS = { v1: 4.5 * 1024 * 1024, v2: UPLOAD_LIMIT_BYTES };
 const ROUTES_V1 = ["home", "team", "product", "pricing", "privacy", "terms", "feature-shadow", "feature-pii", "feature-report"];
 const ROUTES_ALL = [...ROUTES_V1, "faq", "contact"];
 
+// 채용(P-03 채용 accept, P-08, P-16 채용 링크)은 대표 결정 2026-12-05 18:50 으로 폐지했습니다. recruit·recruitHeading 은 기준선(v1) 어댑터에만 남깁니다(baseline.json 기록용).
+// v2 는 폐지 검사에 필요한 값(recruitForms, recruitFileInputs, footerRecruitLinks, recruitEl, teamTop, recruitHash, recruitRequests)만 뽑습니다.
 export const ADAPTERS = {
   v1: {
     routes: ROUTES_V1,
@@ -25,11 +27,9 @@ export const ADAPTERS = {
   v2: {
     routes: ROUTES_ALL,
     contact: { route: "contact", name: "#cf-name", email: "#cf-email", message: "#cf-msg", file: "#cf-file", form: "form#cf-form" },
-    recruit: { route: "team", name: "#rf-name", email: "#rf-email", file: "#rf-file", form: "form#rf-form" },
     theme: "header button[aria-pressed]",
     logo: "header a.brand",
     footerLink: (text) => `footer a:text-is("${text}")`,
-    recruitHeading: "#recruit h2",
     pricingPlanButton: null,
   },
 };
@@ -96,6 +96,13 @@ export async function extract({ target, root, vercel }) {
   const origin = srv.origin;
   const browser = await launch();
   const out = { target, routes: {}, links: [], mailText: {}, storage: { get: [], set: [] }, external: [], csp: [], consoleErrors: [] };
+  // v2: 추출 전체에서 /api/recruit 로 나간 요청 수(P-08 폐지 검사). 모든 ctx 에 같은 기록기를 겁니다
+  if (target === "v2") out.recruitRequests = 0;
+  const openCtx = async (opts) => {
+    const r = await newContext(browser, origin, opts);
+    if (target === "v2") r.ctx.on("request", (q) => { if (new URL(q.url()).pathname === "/api/recruit") out.recruitRequests += 1; });
+    return r;
+  };
   const done = async (ctx, log, page) => {
     if (page) out.csp.push(...(await collectCsp(page)));
     out.external.push(...log.external);
@@ -107,7 +114,7 @@ export async function extract({ target, root, vercel }) {
   try {
     // P-11, P-18: 해시별 도착 화면 + 모든 링크(P-05, P-07, P-10) + CS 메일 글자(P-06)
     {
-      const { ctx, log } = await newContext(browser, origin, { viewport: { width: 1440, height: 900 } });
+      const { ctx, log } = await openCtx({ viewport: { width: 1440, height: 900 } });
       await storageSpy(ctx);
       const page = await ctx.newPage();
       for (const h of [...ROUTES_ALL, "", "zzz"]) {
@@ -134,7 +141,7 @@ export async function extract({ target, root, vercel }) {
 
     // P-01, P-02: 문의 제출(파일 없음 → 60초 안 재제출 → 시계 61초 → 재제출), 파일 있는 제출
     {
-      const { ctx, log } = await newContext(browser, origin, { viewport: { width: 1440, height: 900 } });
+      const { ctx, log } = await openCtx({ viewport: { width: 1440, height: 900 } });
       await storageSpy(ctx);
       const reqs = [];
       await routeApi(ctx, "/api/contact", reqs);
@@ -160,7 +167,7 @@ export async function extract({ target, root, vercel }) {
       await done(ctx, log, page);
     }
     {
-      const { ctx, log } = await newContext(browser, origin, { viewport: { width: 1440, height: 900 } });
+      const { ctx, log } = await openCtx({ viewport: { width: 1440, height: 900 } });
       const reqs = [];
       await routeApi(ctx, "/api/contact", reqs);
       const page = await ctx.newPage();
@@ -185,9 +192,9 @@ export async function extract({ target, root, vercel }) {
       await done(ctx, log, page);
     }
 
-    // P-08: 채용 제출, 셋 중 하나라도 비면 요청 0
-    {
-      const { ctx, log } = await newContext(browser, origin, { viewport: { width: 1440, height: 900 } });
+    // P-08: 채용 제출, 셋 중 하나라도 비면 요청 0 (기준선 v1 만)
+    if (a.recruit) {
+      const { ctx, log } = await openCtx({ viewport: { width: 1440, height: 900 } });
       const reqs = [];
       await routeApi(ctx, "/api/recruit", reqs);
       const page = await ctx.newPage();
@@ -224,11 +231,20 @@ export async function extract({ target, root, vercel }) {
       await settle(page, 500);
       out.recruitOverLimitRequests = reqs.length - b2;
       await done(ctx, log, page);
+    } else {
+      // v2: 채용 폐지(대표 결정 2026-12-05 18:50). 팀 소개 화면의 양식·첨부 칸 수만 셈
+      const { ctx, log } = await openCtx({ viewport: { width: 1440, height: 900 } });
+      const page = await ctx.newPage();
+      await open(page, origin, "team");
+      const team = await page.evaluate(() => ({ forms: document.querySelectorAll("form").length, files: document.querySelectorAll("input[type=file]").length }));
+      out.recruitForms = team.forms;
+      out.recruitFileInputs = team.files;
+      await done(ctx, log, page);
     }
 
-    // P-12 로고 → 홈, scrollY 0 / P-13 법률 링크 / P-16 팀 소개·채용 / P-15 화면 모드
+    // P-12 로고 → 홈, scrollY 0 / P-13 법률 링크 / P-16 팀 소개(채용 링크는 v1 만, v2 는 폐지 확인) / P-15 화면 모드
     {
-      const { ctx, log } = await newContext(browser, origin, { viewport: { width: 1440, height: 900 } });
+      const { ctx, log } = await openCtx({ viewport: { width: 1440, height: 900 } });
       await storageSpy(ctx);
       const page = await ctx.newPage();
       await open(page, origin, "product");
@@ -249,14 +265,29 @@ export async function extract({ target, root, vercel }) {
       await page.locator(a.footerLink("팀 소개")).first().click();
       await settle(page, 600);
       out.footerTeam = await page.evaluate(() => ({ hash: location.hash, title: document.title }));
-      await open(page, origin, "home");
-      await page.locator(a.footerLink("채용")).first().click();
-      await settle(page, 1500);
-      out.footerRecruit = await page.evaluate((sel) => {
-        const h = document.querySelector(sel);
-        const r = h ? h.getBoundingClientRect() : null;
-        return { hash: location.hash, title: document.title, headingInViewport: !!r && r.top >= 0 && r.bottom <= window.innerHeight };
-      }, a.recruitHeading);
+      if (a.recruitHeading) {
+        await open(page, origin, "home");
+        await page.locator(a.footerLink("채용")).first().click();
+        await settle(page, 1500);
+        out.footerRecruit = await page.evaluate((sel) => {
+          const h = document.querySelector(sel);
+          const r = h ? h.getBoundingClientRect() : null;
+          return { hash: location.hash, title: document.title, headingInViewport: !!r && r.top >= 0 && r.bottom <= window.innerHeight };
+        }, a.recruitHeading);
+      } else {
+        // v2: 푸터 "채용" 링크 0개, #team 에 id="recruit" 요소 없음, #team 도착 scrollY 0·h1 첫 화면 안, #recruit 주소는 홈(빈 화면 아님)
+        await open(page, origin, "home");
+        out.footerRecruitLinks = await page.locator(a.footerLink("채용")).count();
+        await open(page, origin, "team");
+        out.teamTop = await page.evaluate(() => {
+          const h = document.querySelector("h1");
+          const r = h ? h.getBoundingClientRect() : null;
+          return { hash: location.hash, title: document.title, scrollY: Math.round(window.scrollY), h1InViewport: !!r && r.top >= 0 && r.bottom <= window.innerHeight };
+        });
+        out.recruitEl = await page.evaluate(() => document.getElementById("recruit") !== null);
+        await open(page, origin, "recruit");
+        out.recruitHash = await page.evaluate(() => ({ hash: location.hash, title: document.title, bodyTextLen: document.getElementById("root").innerText.trim().length }));
+      }
 
       await page.evaluate(() => localStorage.removeItem("saegyeol-theme-v3"));
       await open(page, origin, "home");

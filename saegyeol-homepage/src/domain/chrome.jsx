@@ -132,9 +132,8 @@ export function SiteFooter({ bg }) {
                 <FooterLink to="contact">{L.contact}</FooterLink>
                 {SITE_FLAGS.footerTeamLinks ? (
                   <>
-                    {/* P-16: 팀 소개, 채용(팀 화면 채용 섹션으로 스크롤). 시안 밖 추가, 대표 결정 3 */}
+                    {/* P-16: 팀 소개 (채용 링크는 대표 결정 2026-12-05 18:50 으로 삭제) */}
                     <FooterLink to="team">{L.team}</FooterLink>
-                    <FooterLink to="team" anchor="recruit">{L.recruit}</FooterLink>
                   </>
                 ) : null}
               </ul>

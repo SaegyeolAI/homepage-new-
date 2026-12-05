@@ -16,7 +16,6 @@ export const links = {
   // P-01, P-08: 요청 경로 (요청 모양은 지금 화면과 같음)
   api: {
     contact: "/api/contact",
-    recruit: "/api/recruit",
   },
 };
 
