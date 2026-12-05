@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { openSite, save, summary, SITE } from "./common.mjs";
+import { openSite, save, summary, SITE, BASELINE_SITE } from "./common.mjs";
 import { CSP, CSP_META } from "../scripts/csp.mjs";
 
 // QA 27 (리뷰 B-1 반영): Pretendard 부분 집합은 OFL 수정판이라 Reserved Font Name 대신 SaegyeolText 이름을 씁니다
@@ -68,7 +68,7 @@ checks.push({ id: "vercel.json CSP == ADR-9", pass: vCsp === CSP, detail: vCsp }
 checks.push({ id: "index.html meta CSP == ADR-9 (frame-ancestors 제외)", pass: mCsp === CSP_META, detail: mCsp });
 checks.push({ id: "server.js helmet CSP == ADR-9", pass: sCsp === CSP, detail: sCsp });
 // 다른 보안 헤더 7종과 캐시 규칙은 그대로
-const base = JSON.parse(fs.readFileSync("/home/claude/homepage-work/fe-evidence-HP-FE-01/baseline-site/saegyeol-homepage/vercel.json", "utf8"));
+const base = JSON.parse(fs.readFileSync(path.join(BASELINE_SITE, "saegyeol-homepage", "vercel.json"), "utf8"));
 const strip = (c) => JSON.stringify(c.headers.map((h) => ({ ...h, headers: h.headers.filter((x) => x.key !== "Content-Security-Policy") })));
 checks.push({ id: "vercel.json 다른 헤더·캐시 규칙 그대로", pass: strip(base) === strip(vercel), detail: null });
 checks.push({ id: "index.html 에 unpkg·Google Fonts·preconnect 없음", pass: !/unpkg|googleapis|gstatic|preconnect/.test(html), detail: null });

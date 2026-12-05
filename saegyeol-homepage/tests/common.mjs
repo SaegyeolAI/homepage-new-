@@ -7,6 +7,8 @@ import { launch, newContext, collectCsp } from "./harness.mjs";
 
 export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const EVIDENCE = process.env.EVIDENCE_DIR || "/home/claude/homepage-work/fe-evidence-HP-FE-02";
+// 467db06 기준선 사이트 사본(tests/baseline-build.mjs 로 만듦). 작업 번호와 관계없는 고정 기준이라 HP-FE-01 증거 폴더에 둡니다. 환경 변수로 덮을 수 있습니다
+export const BASELINE_SITE = process.env.BASELINE_SITE || "/home/claude/homepage-work/fe-evidence-HP-FE-01/baseline-site";
 export const BOARDS = process.env.BOARDS_DIR || "/mnt/user-data/outputs/homepage-v2-draft";
 export const CS_MAIL_BOARD = "contactsaegyeol@saegyeol.ai.kr";
 
