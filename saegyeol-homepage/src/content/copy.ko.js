@@ -14,12 +14,12 @@ export const PENDING = [
   { key: "footer.business.address", value: "부산광역시 해운대구 좌동순환로8번길 78", basis: "QA-HP-20261204-23 (원고 2-2 대표 지시 12-03)" },
   { key: "team.*, recruit.*", value: "지금 team.jsx 문구에서 v5.0 7장 금지 표기(em dash, 영어 병기 라벨, 해요체)만 뺀 값", basis: "명세 11장 Q-3 기획 리더 원고 대기" },
   { key: "footer.links.team, footer.links.recruit", value: "표시 (새결 묶음에 팀 소개, 채용)", basis: "대표 결정 3. 시안 밖 추가" },
-  { key: "SITE_FLAGS.themeToggle", value: "true (지금 동작 유지)", basis: "대표 결정 3, QA-HP-20261204-14" },
+  { key: "SITE_FLAGS.themeToggle", value: "true (다크 화면 포함 확정)", basis: "대표 결정 2026-12-05 15:54 (확정, DSN-20261205-01 1.6). 이전 근거: 대표 결정 3, QA-HP-20261204-14" },
 ];
 
 export const SITE_FLAGS = {
   yeoulPricingCard: true, // PENDING
-  themeToggle: true, // PENDING
+  themeToggle: true, // 대표 결정 2026-12-05 15:54 (확정)
   footerTeamLinks: true, // PENDING (footer.links.team, footer.links.recruit)
 };
 
@@ -43,7 +43,8 @@ export const common = {
   logoAlt: "새결 로고",
   navLabel: "주 메뉴",
   nav: { product: "여울", faq: "자주 묻는 질문", contact: "문의" },
-  themeToggle: "화면 모드 전환",
+  // DSN-20261205-01 1.6: 눌렀을 때 켜지는 쪽을 말하는 라벨. 켜짐 여부는 aria-pressed
+  themeToggle: "다크 모드",
   newWindow: "새 창",
   placeholderBadge: "자리표시",
   placeholderLabel: (desc) => `자리표시: ${desc}`,

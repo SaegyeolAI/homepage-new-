@@ -1,7 +1,7 @@
 // 홈페이지 빌드 (명세 ADR-4, ADR-7, ADR-8, ADR-9).
 // src/main.jsx → public/app.js (esbuild 한 파일, React 포함), src/styles/index.css → public/styles.css,
 // Pretendard 부분 글꼴(scripts/subset_fonts.py, 수정판 이름 SaegyeolText) → public/fonts/, logo.png → logo-h64.png, src/index.html → public/index.html. 이미지 이름: logo.png, logo-h64.png
-// 다크 로고: src/assets/symbol-white.png → public/logo-white-h64.png (DSN-20261205-01 F-3). 이미지 이름: symbol-white.png, logo-white-h64.png
+// 다크 로고: src/assets/symbol-white.png → public/logo-white-h64.png, 첫 그림 테마: src/theme-boot.js → public/theme-boot.js (DSN-20261205-01 F-3, F-4). 이미지 이름: symbol-white.png, logo-white-h64.png
 // 도구는 작업 환경의 /opt/npm-tools/node_modules 를 씁니다. package.json·lock 은 바꾸지 않습니다.
 // 같은 커밋에서 두 번 돌려도 public/ 결과가 같도록(sha256 동일) 시각·임의값을 넣지 않습니다.
 // 사용: node scripts/build.mjs [--log <빌드 로그 JSON 경로>]
@@ -100,6 +100,9 @@ const logoWhiteH64 = await sharp(path.join(SRC, "assets", "symbol-white.png")) /
   .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } })
   .png({ compressionLevel: 9 }).toBuffer(); // 이미지 이름: logo-white-h64.png
 
+// 4-1) 첫 그림 테마 스크립트 (CSP script-src 'self' 라 인라인 대신 같은 출처 파일). 원본 그대로 복사
+const themeBoot = fs.readFileSync(path.join(SRC, "theme-boot.js"));
+
 // 5) index.html
 const regular = fontInfo.files.find((f) => f.weight === 400).file;
 const [title, description] = pages.home;
@@ -109,16 +112,18 @@ const html = htmlTemplate
   .replaceAll("{{CSP_META}}", CSP_META)
   .replaceAll("{{FONT_PRELOAD}}", `/fonts/${regular}`)
   .replaceAll("{{CSS_HASH}}", sha8(stylesCss))
-  .replaceAll("{{JS_HASH}}", sha8(appJs));
+  .replaceAll("{{JS_HASH}}", sha8(appJs))
+  .replaceAll("{{BOOT_HASH}}", sha8(themeBoot));
 
 fs.writeFileSync(path.join(PUB, "app.js"), appJs);
 fs.writeFileSync(path.join(PUB, "styles.css"), stylesCss);
 fs.writeFileSync(path.join(PUB, "logo-h64.png"), logoH64); // 이미지 이름: logo-h64.png
 fs.writeFileSync(path.join(PUB, "logo-white-h64.png"), logoWhiteH64); // 이미지 이름: logo-white-h64.png
+fs.writeFileSync(path.join(PUB, "theme-boot.js"), themeBoot);
 fs.writeFileSync(path.join(PUB, "index.html"), html);
 
 // 빌드 로그: 도구 버전, 파일별 바이트·gzip 바이트
-const files = ["index.html", "app.js", "styles.css", "logo-h64.png", "logo-white-h64.png", ...fontInfo.files.map((f) => `fonts/${f.file}`)].map((rel) => { // 이미지 이름: logo-h64.png, logo-white-h64.png
+const files = ["index.html", "app.js", "theme-boot.js", "styles.css", "logo-h64.png", "logo-white-h64.png", ...fontInfo.files.map((f) => `fonts/${f.file}`)].map((rel) => { // 이미지 이름: logo-h64.png, logo-white-h64.png
   const buf = fs.readFileSync(path.join(PUB, rel));
   return { file: rel, bytes: buf.length, gzip: gz(buf), sha256: crypto.createHash("sha256").update(buf).digest("hex") };
 });

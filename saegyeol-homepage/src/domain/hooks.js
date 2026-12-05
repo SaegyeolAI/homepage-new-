@@ -70,12 +70,26 @@ export function useHashRoute() {
   return [route, go];
 }
 
-// P-15: 지금 chrome.jsx useTheme 과 같은 키·같은 속성
+// P-15: 지금 chrome.jsx useTheme 과 같은 키·같은 속성. 첫 값은 theme-boot.js 가 이미 붙인 값과 같게 읽습니다(DSN-20261205-01 1.6).
+const readTheme = () => {
+  try {
+    const v = localStorage.getItem(THEME_KEY);
+    return v === "dark" || v === "light" ? v : "light";
+  } catch {
+    return "light";
+  }
+};
+
 export function useTheme() {
-  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || "light");
+  const [theme, setTheme] = useState(readTheme);
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem(THEME_KEY, theme);
+    const root = document.documentElement;
+    root.setAttribute("data-theme", theme);
+    // 모바일 주소창 색: tokens.css --c-theme-color(라이트 #FFFFFF, 다크 #081A2E)를 읽어 맞춥니다. 색 값은 tokens.css 에만 둡니다
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const color = getComputedStyle(root).getPropertyValue("--c-theme-color").trim();
+    if (meta && color) meta.setAttribute("content", color);
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* 저장소 막힘: 화면만 바꿈 */ }
   }, [theme]);
   return [theme, setTheme];
 }

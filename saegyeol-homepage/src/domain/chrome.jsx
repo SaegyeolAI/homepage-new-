@@ -51,7 +51,7 @@ export function SiteHeader({ theme, onToggleTheme }) {
               ))}
             </nav>
             {SITE_FLAGS.themeToggle ? (
-              // P-15: 화면 모드 전환. 다크 화면 값은 디자인 명세 대기(Q-1)
+              // P-15: 화면 모드 전환 (대표 결정 2026-12-05 15:54, DSN-20261205-01 1.6). 라벨 "다크 모드" + aria-pressed 로 켜짐을 알림
               <button type="button" className="hd-toggle" aria-label={common.themeToggle} aria-pressed={theme === "dark"} onClick={onToggleTheme}>
                 <Icon name={theme === "dark" ? "sun" : "moon"} size={18} tone={null} />
               </button>
