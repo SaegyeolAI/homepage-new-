@@ -205,6 +205,8 @@
 
 /* ---- 팀 소개 (시안 없음: v2 부품 모양을 따름) ---- */
 .member { margin: 0; width: 100%; align-items: flex-start; }
+/* DSN-20261205-01 F-7: 팀 카드 1장이 넓게 늘지 않게 칸 최대 폭 480px */
+.team-members .fr-i { max-width: 480px; }
 .member-role { display: block; margin-bottom: 4px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--c-text-muted); }
 .member-bio { display: block; margin-top: 4px; font-size: 15px; line-height: 24px; color: var(--c-text-muted); }
 .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

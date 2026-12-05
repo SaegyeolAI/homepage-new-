@@ -12,7 +12,7 @@ export const PENDING = [
   { key: "home.hero.mock.head", value: "보고서 요약", basis: "QA-HP-20261204-21 조건" },
   { key: "SITE_FLAGS.yeoulPricingCard", value: "true (도입 문의 카드와 마무리 CTA 둘 다 표시)", basis: "여울 끝 CTA 중복" },
   { key: "footer.business.address", value: "부산광역시 해운대구 좌동순환로8번길 78", basis: "QA-HP-20261204-23 (원고 2-2 대표 지시 12-03)" },
-  { key: "team.*, recruit.*", value: "지금 team.jsx 문구에서 v5.0 7장 금지 표기(em dash, 영어 병기 라벨, 해요체)만 뺀 값", basis: "명세 11장 Q-3 기획 리더 원고 대기" },
+  { key: "team.*, recruit.*", value: "지금 team.jsx 문구에서 v5.0 7장 금지 표기(em dash, 영어 병기 라벨, 해요체)만 뺀 값. 팀원 카드는 대표 1장(대표 결정 2026-12-05 15:54)인데 team.lead(\"새결의 팀은 … 사람들로 구성됩니다\"), team.membersTitle(\"새결을 만드는 사람들\")은 지금 문구 유지", basis: "명세 11장 Q-3 기획 리더 원고 대기, DSN-20261205-01 D-3 (1인 기준 문구 재작성 대기)" },
   { key: "footer.links.team, footer.links.recruit", value: "표시 (새결 묶음에 팀 소개, 채용)", basis: "대표 결정 3. 시안 밖 추가" },
   { key: "SITE_FLAGS.themeToggle", value: "true (다크 화면 포함 확정)", basis: "대표 결정 2026-12-05 15:54 (확정, DSN-20261205-01 1.6). 이전 근거: 대표 결정 3, QA-HP-20261204-14" },
 ];
@@ -330,13 +330,13 @@ export const contact = {
 };
 
 // 팀 소개 화면 (시안 없음, PENDING team.*: 지금 team.jsx 문구에서 v5.0 7장 금지 표기만 뺀 값. 기획 리더 원고 대기 Q-3)
+// 대표 결정 2026-12-05 15:54: 두 번째 팀원 카드 삭제(카드 1장). 머리말·소제목이 여러 명을 말하는 문제는 기획 리더 1인 기준 재작성 대기(DSN-20261205-01 D-3)
 export const team = {
   title: "AI 보안을 믿고 맡길 수 있는 팀",
   lead: "오펜시브 시큐리티 · LLM 연구 · 한국형 컴플라이언스. 새결의 팀은 한국 AI 에이전트 환경을 깊이 연구해 온 사람들로 구성됩니다.",
   membersTitle: "새결을 만드는 사람들",
   members: [
     { id: "ceo", name: "황지후", role: "CEO / Founder", bio: "소프트웨어로 세상을 바꾸는, 더 나은 세상을 꿈꾸다.", sub: "포트폴리오 보기 (노션)", label: "황지후 포트폴리오 (노션, 새 창)" },
-    { id: "shin", name: "신유승", role: "Full-Stack Engineer", bio: "세상의 문제를 코드로 풀고, 소프트웨어로 답을 찾다.", sub: "포트폴리오 보기 (노션)", label: "신유승 포트폴리오 (노션, 새 창)" },
   ],
 };
 

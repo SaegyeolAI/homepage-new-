@@ -10,9 +10,9 @@ export const links = {
   // P-10
   instagram: "https://www.instagram.com/saegyeol_official",
   instagramHandle: "@saegyeol_official",
-  // P-07a, P-07b: 노션 포트폴리오. 추적 인자 ?source=copy_link 만 뺐습니다(QA-HP-20261204-24 verified, 같은 문서로 감).
+  // P-07a: 노션 포트폴리오. 추적 인자 ?source=copy_link 만 뺐습니다(QA-HP-20261204-24 verified, 같은 문서로 감).
+  // P-07b(두 번째 팀원 노션)는 대표 결정 2026-12-05 15:54 로 삭제했습니다(DSN-20261205-01 F-6).
   notionCeo: "https://www.notion.so/saegyeol/Hwang-Jihoo-31cb75833d178043a85ec6c11a1b2af8",
-  notionShin: "https://app.notion.com/p/PoRTfoLio-9831ecbe58c883fca2aa81f08c64f30a",
   // P-01, P-08: 요청 경로 (요청 모양은 지금 화면과 같음)
   api: {
     contact: "/api/contact",

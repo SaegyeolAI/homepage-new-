@@ -97,12 +97,16 @@ const csTexts = Object.values(impl.mailText).flat().filter((m) => !m.startsWith(
 add("P-05·P-06 CS 메일 mailto·글자가 모두 links.csMail, mailto:contact@ 1개 이상",
   mailtoImpl.every((l) => l.href === `mailto:${links.csMail}`) && csTexts.every((m) => m === links.csMail) && mailtoImpl.some((l) => l.href === "mailto:contact@saegyeol.ai.kr"),
   base.links.filter((l) => l.href.startsWith("mailto:")).map((l) => l.href), { mailto: [...new Set(mailtoImpl.map((l) => l.href))], texts: [...new Set(csTexts)] });
-// P-07a, P-07b, P-10
-for (const [id, host] of [["P-07a 황지후 노션", "Hwang-Jihoo"], ["P-07b 신유승 노션", "PoRTfoLio"], ["P-10 인스타그램", "instagram.com"]]) {
+// P-07a, P-10. 대표 결정으로 바뀐 보존 항목(2026-12-05 15:54, DSN-20261205-01 F-6): P-07b(두 번째 팀원 노션 링크)는 삭제되어 검사에서 뺌.
+// 대신 그 링크가 구현본에 0건인지 아래 "P-07b 삭제" 검사로 확인합니다(기준선 baseline.json 의 링크 주소를 읽어 비교).
+for (const [id, host] of [["P-07a 황지후 노션", "Hwang-Jihoo"], ["P-10 인스타그램", "instagram.com"]]) {
   const b = ext(base, host), i = ext(impl, host);
   const ok = i.length > 0 && i.every((l) => stripQuery(l.href) === stripQuery(b[0].href) && l.target === "_blank" && /noreferrer/.test(l.rel || ""));
   add(`${id} 주소(쿼리 제외)·새 창·noreferrer`, ok, b.map((l) => [l.href, l.target, l.rel]), i.map((l) => [l.href, l.target, l.rel, l.label]));
 }
+// 대표 결정으로 바뀐 보존 항목: P-07b 링크(기준선의 app.notion.com 노션 링크)가 구현본에 0건
+const removedNotion = base.links.filter((l) => l.href.includes("app.notion.com")).map((l) => stripQuery(l.href));
+add("P-07b 삭제 (대표 결정 2026-12-05 15:54): 기준선의 두 번째 팀원 노션 링크가 구현본에 0건", removedNotion.length > 0 && impl.links.every((l) => !removedNotion.includes(stripQuery(l.href))), removedNotion, impl.links.filter((l) => removedNotion.includes(stripQuery(l.href))), "대표 결정 2026-12-05 15:54 F-6");
 // P-11
 const EXPECT = { home: "home", team: "team", product: "product", pricing: "product", privacy: "privacy", terms: "terms", "feature-shadow": "product", "feature-pii": "product", "feature-report": "product", faq: "faq", contact: "contact", "(none)": "home", zzz: "home" };
 const TITLE = { home: "새결 | 보안을 더 쉽게", product: "여울 | 새결", faq: "자주 묻는 질문 | 새결", contact: "문의 | 새결", team: "팀 소개 | 새결", privacy: "개인정보처리방침 | 새결", terms: "이용약관 | 새결" };
