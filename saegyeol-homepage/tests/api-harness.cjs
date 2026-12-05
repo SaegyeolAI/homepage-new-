@@ -1,8 +1,8 @@
-// api/contact.js, api/recruit.js 처리기 단독 실행 하네스 (BE-26, BE-10, BE-04, BE-27, HP-BE-28).
+// api/contact.js 처리기 단독 실행 하네스 (BE-26, BE-10, BE-04, BE-27, HP-BE-28). HP-BE-29: 채용 API 폐지로 contact 만.
 // QA 하네스(qa-evidence-20261204/recheck/scripts/contact-readfile-harness.js)와 같은 방식:
 // formidable·nodemailer·dotenv·@upstash 는 가짜 모듈로 바꾸고, fs.promises.readFile 만 실패하게 하거나 성공하게 합니다.
 // SMTP 는 목이라 실제 메일 발송 0, 네트워크 연결은 모두 막고 기록합니다. package.json·lock 은 건드리지 않습니다.
-// 사용: node tests/api-harness.cjs <contact|recruit> <fail|ok|parseError|sendFail|rlFail> [수신 주소 경우: unset|empty|blank|valid|invalid|list|crlf]
+// 사용: node tests/api-harness.cjs contact <fail|ok|parseError|sendFail|rlFail> [수신 주소 경우: unset|empty|blank|valid|invalid|list|crlf]
 // 출력: 한 줄 JSON { mode, recipientCase, response, sendMailCalls, mailTo, maxFileSize, logs, netAttempts, rejected, rlCalls }
 // HP-BE-28: rlFail 은 Upstash 환경 변수를 가짜 값으로 넣어 레이트리미터를 켜고, limit() 이 REST 주소·키(IP)·토큰이 든 오류를 던지게 합니다.
 "use strict";
@@ -12,6 +12,7 @@ const fsp = require("fs").promises;
 const path = require("path");
 
 const [api, mode, recipientCase = "unset"] = process.argv.slice(2);
+if (api !== "contact") throw new Error("unknown api"); // HP-BE-29: api/recruit.js 폐지 (대표 결정 2026-12-05 18:50)
 const SECRET_PATH = "/tmp/be26-secret-path/upload_tmpfile"; // 로그·응답에 나오면 안 되는 경로
 const state = { sendMailCalls: 0, mailTo: [], maxFileSize: null, netAttempts: [], logs: [], rlCalls: 0 };
 // BE-04: CONTACT_RECIPIENT 경우별 값. invalid·list·crlf 값은 로그에 나오면 안 됩니다(표식 문자열 포함).
@@ -51,9 +52,7 @@ for (const k of ["log", "warn", "error"]) {
   console[k] = (...a) => state.logs.push({ level: k, text: a.map((x) => (x instanceof Error ? `${x.message}\n${x.stack}` : typeof x === "string" ? x : JSON.stringify(x))).join(" ") });
 }
 
-const fields = api === "contact"
-  ? { name: ["테스트"], email: ["a@example.com"], message: ["hello world"] }
-  : { name: ["지원자"], email: ["apply@example.com"] };
+const fields = { name: ["테스트"], email: ["a@example.com"], message: ["hello world"] };
 const files = { file: [{ filepath: SECRET_PATH, originalFilename: "a.pdf", mimetype: "application/pdf" }] };
 
 const fakes = {

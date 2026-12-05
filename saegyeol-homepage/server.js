@@ -205,56 +205,6 @@ app.post("/api/contact", apiLimiter, uploadContact.single("file"), async (req, r
   }
 });
 
-// POST /api/recruit — 채용 지원 (파일 첨부)
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: FILE_LIMIT },
-  fileFilter: mimeFilter,
-});
-
-app.post("/api/recruit", apiLimiter, upload.single("file"), async (req, res) => {
-  const { name, email } = req.body || {};
-  const file = req.file;
-
-  if (!name?.trim() || !email?.trim()) {
-    return res.status(400).json({ error: "이름과 이메일은 필수입니다." });
-  }
-  if (name.trim().length > MAX_NAME) {
-    return res.status(400).json({ error: "이름이 너무 깁니다." });
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    return res.status(400).json({ error: "이메일 형식이 올바르지 않습니다." });
-  }
-
-  const safeName = sanitizeHeader(name);
-  const safeEmail = sanitizeHeader(email);
-
-  const mailOptions = {
-    from: `"새결 채용" <${process.env.SMTP_USER}>`,
-    to: RECIPIENT,
-    replyTo: safeEmail,
-    subject: `[Saegyeol 지원] ${safeName}`,
-    text: `지원자: ${name}\n이메일: ${email}${file ? `\n첨부파일: ${file.originalname}` : ""}`,
-    html: `<p><strong>지원자:</strong> ${escapeHtml(name)}</p><p><strong>이메일:</strong> ${escapeHtml(email)}</p>`,
-  };
-
-  if (file) {
-    mailOptions.attachments = [{
-      filename: sanitizeFilename(Buffer.from(file.originalname, "latin1").toString("utf8")),
-      content: file.buffer,
-      contentType: file.mimetype,
-    }];
-  }
-
-  try {
-    await transporter.sendMail(mailOptions);
-    res.json({ ok: true });
-  } catch (err) {
-    console.error("채용 지원 전송 오류:", errorSummary(err)); // BE-27: 비식별 값만
-    res.status(500).json({ error: "메일 전송 중 오류가 발생했습니다." });
-  }
-});
-
 // 정적 홈페이지 파일만 외부에 제공합니다.
 app.use(express.static(PUBLIC_DIR, {
   index: false,

@@ -1,15 +1,17 @@
 // server.js 처리기 단독 실행 하네스 (BE-04, BE-27).
 // express·multer·helmet·express-rate-limit·nodemailer·dotenv 를 가짜 모듈로 바꿔 server.js 를 그대로 불러오고,
-// 등록된 /api/contact, /api/recruit 처리기와 오류 처리기를 직접 부릅니다. 포트를 열지 않습니다(listen 은 기록만).
+// 등록된 /api/contact 처리기와 오류 처리기를 직접 부릅니다. 포트를 열지 않습니다(listen 은 기록만).
 // SMTP 는 목이라 실제 메일 발송 0, 네트워크 연결은 모두 막고 기록합니다. package.json·lock 은 건드리지 않습니다.
-// 사용: node tests/server-harness.cjs <contact|recruit|errorHandler> <ok|sendFail> [수신 주소 경우: unset|empty|blank|valid|invalid|list|crlf]
-// 출력: 한 줄 JSON { route, mode, recipientCase, response, sendMailCalls, mailTo, listened, logs, netAttempts, rejected }
+// 사용: node tests/server-harness.cjs <contact|errorHandler> <ok|sendFail> [수신 주소 경우: unset|empty|blank|valid|invalid|list|crlf]
+// 출력: 한 줄 JSON { route, mode, recipientCase, response, routes, sendMailCalls, mailTo, listened, logs, netAttempts, rejected }
+// HP-BE-29: routes 는 server.js 가 등록한 POST 경로 목록(채용 API 폐지 확인용).
 "use strict";
 const Module = require("module");
 const net = require("net");
 const path = require("path");
 
 const [route, mode, recipientCase = "unset"] = process.argv.slice(2);
+if (!["contact", "errorHandler"].includes(route)) throw new Error("unknown route"); // HP-BE-29: /api/recruit 폐지 (대표 결정 2026-12-05 18:50)
 const state = { sendMailCalls: 0, mailTo: [], listened: false, netAttempts: [], logs: [] };
 
 net.Socket.prototype.connect = function (...a) { state.netAttempts.push(String(a[0] && (a[0].host || a[0].path || a[0]))); throw new Error("network blocked in harness"); };
@@ -76,9 +78,7 @@ const res = {
   json(b) { response = { status: this._s, body: b }; return this; },
   setHeader() {}, sendStatus(c) { response = { status: c, body: null }; return this; },
 };
-const body = route === "contact"
-  ? { name: "테스트", email: "a@example.com", message: "hello world" }
-  : { name: "지원자", email: "apply@example.com" };
+const body = { name: "테스트", email: "a@example.com", message: "hello world" };
 const file = { originalname: "a.pdf", buffer: Buffer.from("PDFDATA"), mimetype: "application/pdf" };
 
 async function main() {
@@ -95,5 +95,5 @@ async function main() {
 main().then(() => out(false)).catch((e) => { state.rejected = e && e.code; out(true); });
 
 function out(rejected) {
-  process.stdout.write(JSON.stringify({ route, mode, recipientCase, response, rejected, ...state }) + "\n");
+  process.stdout.write(JSON.stringify({ route, mode, recipientCase, response, routes: Object.keys(routes), rejected, ...state }) + "\n");
 }

@@ -1,9 +1,10 @@
-// API 처리기 시험 (BE-26, BE-10, BE-04, HP-BE-27): 브라우저 없이 api/contact.js, api/recruit.js 를 tests/api-harness.cjs 로,
+// API 처리기 시험 (BE-26, BE-10, BE-04, HP-BE-27): 브라우저 없이 api/contact.js 를 tests/api-harness.cjs 로,
 // server.js 를 tests/server-harness.cjs 로 단독 실행합니다(포트 열지 않음).
 // BE-26: fs.promises.readFile 실패 3회 모두 500 JSON, 성공 3회 모두 200 {ok:true}. 로그·응답에 오류 원문·경로·스택 없음.
 // BE-10: 상한 4MB 가 api/_utils.js, server.js, src/content/limits.js 에서 같은 값. 거절 응답 모양(400 {error}) 그대로.
 // BE-04: 수신 주소 기본값·빈 값·잘못된 값. HP-BE-27: sendMail 실패·오류 처리기 로그에 원문·주소·스택 없음.
 // HP-BE-28: 레이트리밋 저장소(Upstash) 실패 시 요청 통과(fail-open) 그대로, 로그에 원문·REST 주소·키(IP)·토큰·스택 없음.
+// HP-BE-29: 채용 API(api/recruit.js, server.js POST /api/recruit) 폐지 (대표 결정 2026-12-05 18:50). 처리기 시험은 contact 만, 폐지 확인 3건.
 // 실제 메일 발송 0(SMTP 목), 네트워크 연결 시도 0.
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ const leak = (r) => {
 };
 
 const runs = [];
-for (const api of ["contact", "recruit"]) {
+for (const api of ["contact"]) {
   const fail = [1, 2, 3].map(() => run(api, "fail"));
   const ok = [1, 2, 3].map(() => run(api, "ok"));
   const parseErr = run(api, "parseError");
@@ -51,9 +52,9 @@ const logText = (r) => r.logs.map((l) => l.text).join("\n");
 const leak04 = (r) => ["be04-", "Bcc"].filter((x) => logText(r).includes(x) || JSON.stringify(r.response).includes(x));
 const leak27 = (r) => {
   const text = JSON.stringify(r.response) + "\n" + logText(r);
-  return ["Invalid login", "Username", "be27-secret", "a@example.com", "apply@example.com", "535-5.7.8", "AUTH PLAIN", "    at "].filter((x) => text.includes(x));
+  return ["Invalid login", "Username", "be27-secret", "a@example.com", "535-5.7.8", "AUTH PLAIN", "    at "].filter((x) => text.includes(x));
 };
-for (const [kind, runner, targets] of [["api", run, ["contact", "recruit"]], ["server.js", runSrv, ["contact", "recruit"]]]) {
+for (const [kind, runner, targets] of [["api", run, ["contact"]], ["server.js", runSrv, ["contact"]]]) {
   for (const t of targets) {
     const byCase = Object.fromEntries(["unset", "empty", "blank", "valid", "invalid", "list", "crlf"].map((rc) => [rc, runner(t, "ok", rc)]));
     runs.push(...Object.values(byCase));
@@ -85,7 +86,7 @@ const leak28 = (r) => {
   const text = JSON.stringify(r.response) + "\n" + logText(r);
   return ["Command failed", "EVALSHA", "be28-", "upstash.io", "https://", "203.0.113.77", "10.0.0.1", "saegyeol_rl", "pipeline", "    at "].filter((x) => text.includes(x));
 };
-for (const t of ["contact", "recruit"]) {
+for (const t of ["contact"]) {
   const rl = [1, 2, 3].map(() => run(t, "rlFail"));
   runs.push(...rl);
   add(`HP-BE-28 api ${t} 레이트리밋 저장소 실패 3회 모두 요청 통과(fail-open): 200 {ok:true}, limit 호출 1회, 메일 목 1회`,
@@ -103,7 +104,7 @@ add("HP-BE-27 server.js 오류 처리기: 응답 500 그대로, 로그에 원문
   { response: eh.response, leak: leak27(eh), logs: eh.logs });
 
 // 소스: catch 에서 오류 객체 전체를 넘기는 로그 0, 두 구현(api/_utils.js·server.js)의 resolveRecipient·errorSummary 같음, .env.example 기본값
-const srcs = { "api/_utils.js": fs.readFileSync(path.join(SITE, "api", "_utils.js"), "utf8"), "api/_ratelimit.js": fs.readFileSync(path.join(SITE, "api", "_ratelimit.js"), "utf8"), "api/contact.js": fs.readFileSync(path.join(SITE, "api", "contact.js"), "utf8"), "api/recruit.js": fs.readFileSync(path.join(SITE, "api", "recruit.js"), "utf8"), "server.js": fs.readFileSync(path.join(SITE, "server.js"), "utf8") };
+const srcs = { "api/_utils.js": fs.readFileSync(path.join(SITE, "api", "_utils.js"), "utf8"), "api/_ratelimit.js": fs.readFileSync(path.join(SITE, "api", "_ratelimit.js"), "utf8"), "api/contact.js": fs.readFileSync(path.join(SITE, "api", "contact.js"), "utf8"), "server.js": fs.readFileSync(path.join(SITE, "server.js"), "utf8") };
 const rawErrLogs = Object.entries(srcs).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => /console\.(error|warn|log)\([^)]*,\s*err\s*\)/.test(l)).map(([ff, i]) => `${ff}:${i}`));
 add("HP-BE-27 api/*.js·server.js 에 오류 객체 전체를 넘기는 console 호출 0", rawErrLogs.length === 0, rawErrLogs);
 // HP-BE-28: 오류 원문(err.message·err.stack 등 err 의 속성)을 넘기는 console 호출 0, _ratelimit.js 는 _utils 의 errorSummary 를 씀(구현 하나)
@@ -118,6 +119,18 @@ const defLine = (s) => (s.match(/^const DEFAULT_RECIPIENT = "([^"]+)";$/m) || []
 add("BE-04 api/_utils.js·server.js 의 기본값·resolveRecipient·errorSummary 같음", same.every((x) => x.same) && defLine(srcs["api/_utils.js"]) === DEFAULT_TO && defLine(srcs["server.js"]) === DEFAULT_TO, { same, utils: defLine(srcs["api/_utils.js"]), server: defLine(srcs["server.js"]) });
 const envEx = fs.readFileSync(path.join(SITE, ".env.example"), "utf8");
 add("BE-04 .env.example CONTACT_RECIPIENT 기본값", /^CONTACT_RECIPIENT=contactsaegyeol@saegyeol\.ai\.kr$/m.test(envEx) && !/^CONTACT_RECIPIENT=contact@/m.test(envEx), envEx.split("\n").filter((l) => l.includes("CONTACT_RECIPIENT")));
+
+// HP-BE-29 (대표 결정 2026-12-05 18:50): 채용 API 폐지 확인. 지원 받는 경로가 Vercel 함수·Express 어디에도 없음.
+const recruitStatus = execFileSync("git", ["diff", "--name-status", "467db06", "--", "api/recruit.js"], { cwd: SITE, encoding: "utf8" }).trim().split("\n").filter(Boolean);
+add("HP-BE-29 api/recruit.js 없음, git 기준 467db06 대비 삭제(D)",
+  !fs.existsSync(path.join(SITE, "api", "recruit.js")) && recruitStatus.length === 1 && /^D\t(.*\/)?api\/recruit\.js$/.test(recruitStatus[0]),
+  { exists: fs.existsSync(path.join(SITE, "api", "recruit.js")), nameStatus: recruitStatus });
+const routesRun = runSrv("contact", "ok", "unset");
+runs.push(routesRun);
+add("HP-BE-29 server.js 에 등록된 POST 경로가 /api/contact 하나", JSON.stringify(routesRun.routes) === '["/api/contact"]', { routes: routesRun.routes });
+const deploySrcs = ["server.js", "vercel.json", ".env.example", ...fs.readdirSync(path.join(SITE, "api")).filter((f) => f.endsWith(".js")).map((f) => `api/${f}`)];
+const recruitHits = deploySrcs.flatMap((f) => fs.readFileSync(path.join(SITE, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => /recruit|채용/.test(l)).map(([ff, i]) => `${ff}:${i}`));
+add("HP-BE-29 서버 코드·배포 설정에 recruit 0건", recruitHits.length === 0, { files: deploySrcs, hits: recruitHits });
 
 add("실제 메일 발송 0, 네트워크 연결 시도 0 (모든 실행)", runs.every((r) => r.netAttempts.length === 0), runs.flatMap((r) => r.netAttempts));
 

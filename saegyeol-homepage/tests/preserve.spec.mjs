@@ -34,7 +34,8 @@ add("P-03 4MB+1 요청 0, 4MB 포함 (대표 결정 BE-10 으로 4.5MB에서 바
 // P-04, P-09: package.json·lock diff 0. api/*.js 는 대표 결정(2026-12-04)으로 허락된 BE-10(상한 4MB)·BE-26(readFile try) 줄만 바뀜
 const pkgDiff = execFileSync("git", ["diff", "467db06", "--", "package.json", "package-lock.json"], { cwd: SITE, encoding: "utf8" });
 add("P-04·P-09 package.json, lock diff 0", pkgDiff === "", "", pkgDiff.slice(0, 300));
-const apiDiff = execFileSync("git", ["diff", "-U0", "467db06", "--", "api"], { cwd: SITE, encoding: "utf8" });
+// HP-BE-29 (대표 결정 2026-12-05 18:50): api/recruit.js 는 폐지(삭제)되어 diff 계산에서 빼고, 아래 "P-04 채용 처리기 폐지" 검사로 삭제를 확인합니다.
+const apiDiff = execFileSync("git", ["diff", "-U0", "467db06", "--", "api", ":(exclude)api/recruit.js"], { cwd: SITE, encoding: "utf8" });
 const apiFiles = [...apiDiff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1].replace(/^saegyeol-homepage\//, ""));
 const apiChanged = apiDiff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
 const BE_ALLOWED = [
@@ -48,7 +49,6 @@ const BE_ALLOWED = [
 const BE04_27_EXACT = new Set([
   "+",
   "+    console.error(\"문의 전송 오류:\", errorSummary(err)); // BE-27: 비식별 값만",
-  "+    console.error(\"채용 지원 전송 오류:\", errorSummary(err)); // BE-27: 비식별 값만",
   "+  DEFAULT_RECIPIENT,",
   "+  console.error(\"요청 처리 오류:\", errorSummary(err)); // BE-27: 비식별 값만",
   "+  console.warn(\"[mail] CONTACT_RECIPIENT 값이 이메일 형식이 아니어서 기본 수신 주소를 씁니다.\");",
@@ -65,7 +65,7 @@ const BE04_27_EXACT = new Set([
   "+  return DEFAULT_RECIPIENT;",
   "+  return JSON.stringify(out);",
   "+  validateFile, checkOrigin, transporter, errorSummary,",
-  "+// BE-04 (대표 결정 2026-12-05): 문의·채용 메일 수신 주소. 채용도 같은 변수(CONTACT_RECIPIENT)를 쓴다.",
+  "+// BE-04 (대표 결정 2026-12-05), HP-BE-29: 문의 메일 수신 주소(CONTACT_RECIPIENT).", // HP-BE-29 (대표 결정 2026-12-05 18:50)
   "+// BE-04 (대표 결정 2026-12-05): 수신 주소. 비면 기본값, 이메일 형식이 아니면 기본값 + 경고 1줄(값은 남기지 않음).",
   "+// BE-27: catch 로그에는 비식별 값(name, code, responseCode)만. api/_utils.js 의 errorSummary 와 같게 유지할 것.",
   "+// BE-27: catch 에서 오류 객체 전체 대신 비식별 값(name, code, responseCode)만 로그에 남긴다.",
@@ -90,14 +90,26 @@ const BE04_27_EXACT = new Set([
   "-    console.error(\"[rate-limit] Upstash 오류, 요청 통과 처리:\", err.message);"
 ]);
 const apiBad = apiChanged.filter((l) => !BE_ALLOWED.some((re) => re.test(l)) && !BE04_27_EXACT.has(l));
-add("P-04 api/*.js diff 가 대표 결정 BE-10·BE-26·BE-04·HP-BE-27·HP-BE-28 허락 줄 안에만(_utils·contact·recruit·_ratelimit)", apiFiles.every((f) => ["api/_utils.js", "api/contact.js", "api/recruit.js", "api/_ratelimit.js"].includes(f)) && apiBad.length === 0, "", { files: apiFiles, notAllowed: apiBad }, "대표 결정 2026-12-04 BE-10·BE-26, 2026-12-05 BE-04·HP-BE-27, BE 리더 판정 HP-BE-28");
+add("P-04 api/*.js diff 가 대표 결정 BE-10·BE-26·BE-04·HP-BE-27·HP-BE-28 허락 줄 안에만(_utils·contact·_ratelimit), api/recruit.js 는 폐지 (대표 결정 2026-12-05 18:50)", apiFiles.every((f) => ["api/_utils.js", "api/contact.js", "api/_ratelimit.js"].includes(f)) && apiBad.length === 0, "", { files: apiFiles, notAllowed: apiBad }, "대표 결정 2026-12-04 BE-10·BE-26, 2026-12-05 BE-04·HP-BE-27, BE 리더 판정 HP-BE-28");
+const recruitStatus = execFileSync("git", ["diff", "--name-status", "467db06", "--", "api/recruit.js"], { cwd: SITE, encoding: "utf8" }).trim().split("\n").filter(Boolean);
+add("P-04 채용 처리기 폐지 (대표 결정 2026-12-05 18:50): api/recruit.js 삭제(D)",
+  !fs.existsSync(path.join(SITE, "api", "recruit.js")) && recruitStatus.length === 1 && /^D\t(.*\/)?api\/recruit\.js$/.test(recruitStatus[0]),
+  "api/recruit.js (467db06)", { exists: fs.existsSync(path.join(SITE, "api", "recruit.js")), nameStatus: recruitStatus }, RECRUIT_NOTE);
 // server.js diff 가 helmet CSP 지시어 줄, 대표 결정 BE-10 상한 줄(FILE_LIMIT 와 그 주석), BE-04·HP-BE-27 허락 줄 안에만
 const sdiff = execFileSync("git", ["diff", "-U0", "467db06", "--", "server.js"], { cwd: SITE, encoding: "utf8" });
 // 들여쓰기 없는 줄(FILE_LIMIT 와 주석)도 보도록 모든 바뀐 줄을 봅니다.
 const changed = sdiff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
 const cspKeys = /^(?:[+-])\s+(defaultSrc|scriptSrc|styleSrc|fontSrc|imgSrc|connectSrc|frameSrc|frameAncestors|objectSrc|baseUri|formAction|upgradeInsecureRequests):/;
 const be10Server = /^[+-](\/\/ (파일 업로드 크기 제한|프론트엔드\((MAX_UPLOAD_BYTES|src\/content\/limits\.js)\) 및 서버리스 핸들러)|const FILE_LIMIT = (4\.5|4) \* 1024 \* 1024;$)/;
-add("server.js diff 가 helmet CSP 지시어 줄, BE-10 상한 줄, BE-04·HP-BE-27 허락 줄 안에만", changed.length > 0 && changed.every((l) => cspKeys.test(l) || be10Server.test(l) || BE04_27_EXACT.has(l)), "", changed.filter((l) => !(cspKeys.test(l) || be10Server.test(l) || BE04_27_EXACT.has(l))));
+// HP-BE-29 (대표 결정 2026-12-05 18:50): 기준선 server.js 의 POST /api/recruit 블록(표식 줄부터 첫 "});" 줄과 바로 뒤 빈 줄까지)을 지운 줄만 허락합니다.
+// 줄 번호를 박지 않고 표식으로 찾고, 못 찾으면 검사 실패. 허락은 "-" 줄에만 씁니다("+" 줄에는 쓰지 않음).
+const baseServer = execFileSync("git", ["show", "467db06:./server.js"], { cwd: SITE, encoding: "utf8" }).split("\n");
+const recruitStart = baseServer.findIndex((l) => l.startsWith("// POST /api/recruit"));
+const recruitEnd = recruitStart < 0 ? -1 : baseServer.findIndex((l, i) => i > recruitStart && /^\}\);$/.test(l) && baseServer.slice(recruitStart, i).some((x) => x.startsWith("app.post(\"/api/recruit\"")));
+const RECRUIT_REMOVED = new Set(recruitStart >= 0 && recruitEnd > recruitStart && baseServer[recruitEnd + 1] === "" ? baseServer.slice(recruitStart, recruitEnd + 2).map((l) => "-" + l) : []);
+const serverOk = (l) => cspKeys.test(l) || be10Server.test(l) || BE04_27_EXACT.has(l) || (l.startsWith("-") && RECRUIT_REMOVED.has(l));
+add("server.js diff 가 helmet CSP 지시어 줄, BE-10 상한 줄, BE-04·HP-BE-27 허락 줄 안에만, POST /api/recruit 블록 폐지 (대표 결정 2026-12-05 18:50)",
+  RECRUIT_REMOVED.size > 0 && changed.length > 0 && changed.every(serverOk), { recruitBlockLines: RECRUIT_REMOVED.size, recruitStartLine: recruitStart + 1, recruitEndLine: recruitEnd + 1 }, changed.filter((l) => !serverOk(l)), RECRUIT_NOTE);
 // P-05, P-06
 const mailtoImpl = impl.links.filter((l) => l.href.startsWith("mailto:") && !l.href.includes("watson"));
 const csTexts = Object.values(impl.mailText).flat().filter((m) => !m.startsWith("watson"));

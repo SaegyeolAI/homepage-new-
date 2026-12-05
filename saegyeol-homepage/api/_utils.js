@@ -2,7 +2,7 @@ require("dotenv").config();
 const path = require("path");
 const nodemailer = require("nodemailer");
 
-// BE-04 (대표 결정 2026-12-05): 문의·채용 메일 수신 주소. 채용도 같은 변수(CONTACT_RECIPIENT)를 쓴다.
+// BE-04 (대표 결정 2026-12-05), HP-BE-29: 문의 메일 수신 주소(CONTACT_RECIPIENT).
 // 비어 있으면 기본값을 쓰고, 이메일 형식이 아니면 기본값을 쓰고 경고 1줄을 남긴다(설정값은 로그에 남기지 않음).
 // 서버 시작은 막지 않는다. server.js 의 resolveRecipient 와 같게 유지할 것.
 const DEFAULT_RECIPIENT = "contactsaegyeol@saegyeol.ai.kr";
