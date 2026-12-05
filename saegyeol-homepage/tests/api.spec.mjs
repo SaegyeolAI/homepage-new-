@@ -3,6 +3,7 @@
 // BE-26: fs.promises.readFile 실패 3회 모두 500 JSON, 성공 3회 모두 200 {ok:true}. 로그·응답에 오류 원문·경로·스택 없음.
 // BE-10: 상한 4MB 가 api/_utils.js, server.js, src/content/limits.js 에서 같은 값. 거절 응답 모양(400 {error}) 그대로.
 // BE-04: 수신 주소 기본값·빈 값·잘못된 값. HP-BE-27: sendMail 실패·오류 처리기 로그에 원문·주소·스택 없음.
+// HP-BE-28: 레이트리밋 저장소(Upstash) 실패 시 요청 통과(fail-open) 그대로, 로그에 원문·REST 주소·키(IP)·토큰·스택 없음.
 // 실제 메일 발송 0(SMTP 목), 네트워크 연결 시도 0.
 import fs from "node:fs";
 import path from "node:path";
@@ -79,6 +80,22 @@ for (const [kind, runner, targets] of [["api", run, ["contact", "recruit"]], ["s
       fails.map((r) => ({ leak: leak27(r), errors: r.logs.filter((l) => l.level === "error").map((l) => l.text) })));
   }
 }
+// HP-BE-28: Upstash limit() 이 REST 주소·토큰·키(IP)·스택이 든 오류를 던져도 요청은 막히지 않고(200, 메일 1회), 로그에는 비식별 값 1줄만.
+const leak28 = (r) => {
+  const text = JSON.stringify(r.response) + "\n" + logText(r);
+  return ["Command failed", "EVALSHA", "be28-", "upstash.io", "https://", "203.0.113.77", "10.0.0.1", "saegyeol_rl", "pipeline", "    at "].filter((x) => text.includes(x));
+};
+for (const t of ["contact", "recruit"]) {
+  const rl = [1, 2, 3].map(() => run(t, "rlFail"));
+  runs.push(...rl);
+  add(`HP-BE-28 api ${t} 레이트리밋 저장소 실패 3회 모두 요청 통과(fail-open): 200 {ok:true}, limit 호출 1회, 메일 목 1회`,
+    rl.every((r) => !r.rejected && r.response && r.response.status === 200 && JSON.stringify(r.response.body) === '{"ok":true}' && r.rlCalls === 1 && r.sendMailCalls === 1),
+    rl.map((r) => ({ response: r.response, rlCalls: r.rlCalls, sendMailCalls: r.sendMailCalls })));
+  add(`HP-BE-28 api ${t} 레이트리밋 실패 로그에 오류 원문·REST 주소·토큰·키(IP)·스택 없음, [rate-limit] 비식별 값 1줄`,
+    rl.every((r) => leak28(r).length === 0 && r.logs.length === 1 && r.logs[0].level === "error" && r.logs[0].text === '[rate-limit] Upstash 오류, 요청 통과 처리: {"name":"UpstashError"}'),
+    rl.map((r) => ({ leak: leak28(r), logs: r.logs })));
+}
+
 const eh = runSrv("errorHandler", "ok", "unset");
 runs.push(eh);
 add("HP-BE-27 server.js 오류 처리기: 응답 500 그대로, 로그에 원문·주소·스택 없음, 비식별 값만",
@@ -86,9 +103,15 @@ add("HP-BE-27 server.js 오류 처리기: 응답 500 그대로, 로그에 원문
   { response: eh.response, leak: leak27(eh), logs: eh.logs });
 
 // 소스: catch 에서 오류 객체 전체를 넘기는 로그 0, 두 구현(api/_utils.js·server.js)의 resolveRecipient·errorSummary 같음, .env.example 기본값
-const srcs = { "api/_utils.js": fs.readFileSync(path.join(SITE, "api", "_utils.js"), "utf8"), "api/contact.js": fs.readFileSync(path.join(SITE, "api", "contact.js"), "utf8"), "api/recruit.js": fs.readFileSync(path.join(SITE, "api", "recruit.js"), "utf8"), "server.js": fs.readFileSync(path.join(SITE, "server.js"), "utf8") };
+const srcs = { "api/_utils.js": fs.readFileSync(path.join(SITE, "api", "_utils.js"), "utf8"), "api/_ratelimit.js": fs.readFileSync(path.join(SITE, "api", "_ratelimit.js"), "utf8"), "api/contact.js": fs.readFileSync(path.join(SITE, "api", "contact.js"), "utf8"), "api/recruit.js": fs.readFileSync(path.join(SITE, "api", "recruit.js"), "utf8"), "server.js": fs.readFileSync(path.join(SITE, "server.js"), "utf8") };
 const rawErrLogs = Object.entries(srcs).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => /console\.(error|warn|log)\([^)]*,\s*err\s*\)/.test(l)).map(([ff, i]) => `${ff}:${i}`));
 add("HP-BE-27 api/*.js·server.js 에 오류 객체 전체를 넘기는 console 호출 0", rawErrLogs.length === 0, rawErrLogs);
+// HP-BE-28: 오류 원문(err.message·err.stack 등 err 의 속성)을 넘기는 console 호출 0, _ratelimit.js 는 _utils 의 errorSummary 를 씀(구현 하나)
+const rawErrProps = Object.entries(srcs).flatMap(([f, s]) => s.split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => /console\.(error|warn|log)\(.*\berr\.[A-Za-z_]/.test(l)).map(([ff, i]) => `${ff}:${i}`));
+add("HP-BE-28 api/*.js·server.js 에 err.message 같은 오류 원문 속성을 넘기는 console 호출 0", rawErrProps.length === 0, rawErrProps);
+add("HP-BE-28 api/_ratelimit.js 는 ./_utils 의 errorSummary 를 가져다 쓰고 자체 구현 없음",
+  /^const \{ errorSummary \} = require\("\.\/_utils"\);$/m.test(srcs["api/_ratelimit.js"]) && !/function errorSummary/.test(srcs["api/_ratelimit.js"]) && /errorSummary\(err\)/.test(srcs["api/_ratelimit.js"]),
+  srcs["api/_ratelimit.js"].split("\n").filter((l) => l.includes("errorSummary")));
 const fnSrc = (s, name) => { const m = s.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}$`, "m")); return m ? m[0] : null; };
 const same = ["resolveRecipient", "errorSummary"].map((n) => ({ n, same: fnSrc(srcs["api/_utils.js"], n) !== null && fnSrc(srcs["api/_utils.js"], n) === fnSrc(srcs["server.js"], n) }));
 const defLine = (s) => (s.match(/^const DEFAULT_RECIPIENT = "([^"]+)";$/m) || [])[1];

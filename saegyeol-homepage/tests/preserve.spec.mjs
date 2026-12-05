@@ -80,10 +80,14 @@ const BE04_27_EXACT = new Set([
   "-    console.error(\"채용 지원 전송 오류:\", err);",
   "-  console.error(\"요청 처리 오류:\", err);",
   "-  validateFile, checkOrigin, transporter,",
-  "-const RECIPIENT = process.env.CONTACT_RECIPIENT || \"contact@saegyeol.ai.kr\";"
+  "-const RECIPIENT = process.env.CONTACT_RECIPIENT || \"contact@saegyeol.ai.kr\";",
+  // HP-BE-28 (BE 리더 판정 2026-12-05, 대표 지시 "BE 안정화"): api/_ratelimit.js 의 fail-open 로그를 비식별 값으로
+  "+const { errorSummary } = require(\"./_utils\");",
+  "+    console.error(\"[rate-limit] Upstash 오류, 요청 통과 처리:\", errorSummary(err));",
+  "-    console.error(\"[rate-limit] Upstash 오류, 요청 통과 처리:\", err.message);"
 ]);
 const apiBad = apiChanged.filter((l) => !BE_ALLOWED.some((re) => re.test(l)) && !BE04_27_EXACT.has(l));
-add("P-04 api/*.js diff 가 대표 결정 BE-10·BE-26·BE-04·HP-BE-27 허락 줄 안에만(_utils·contact·recruit)", apiFiles.every((f) => ["api/_utils.js", "api/contact.js", "api/recruit.js"].includes(f)) && apiBad.length === 0, "", { files: apiFiles, notAllowed: apiBad }, "대표 결정 2026-12-04 BE-10·BE-26, 2026-12-05 BE-04·HP-BE-27");
+add("P-04 api/*.js diff 가 대표 결정 BE-10·BE-26·BE-04·HP-BE-27·HP-BE-28 허락 줄 안에만(_utils·contact·recruit·_ratelimit)", apiFiles.every((f) => ["api/_utils.js", "api/contact.js", "api/recruit.js", "api/_ratelimit.js"].includes(f)) && apiBad.length === 0, "", { files: apiFiles, notAllowed: apiBad }, "대표 결정 2026-12-04 BE-10·BE-26, 2026-12-05 BE-04·HP-BE-27, BE 리더 판정 HP-BE-28");
 // server.js diff 가 helmet CSP 지시어 줄, 대표 결정 BE-10 상한 줄(FILE_LIMIT 와 그 주석), BE-04·HP-BE-27 허락 줄 안에만
 const sdiff = execFileSync("git", ["diff", "-U0", "467db06", "--", "server.js"], { cwd: SITE, encoding: "utf8" });
 // 들여쓰기 없는 줄(FILE_LIMIT 와 주석)도 보도록 모든 바뀐 줄을 봅니다.

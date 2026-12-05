@@ -1,5 +1,6 @@
 const { Ratelimit } = require("@upstash/ratelimit");
 const { Redis } = require("@upstash/redis");
+const { errorSummary } = require("./_utils");
 
 // Upstash Redis 기반 rate limiter.
 // Vercel 서버리스 함수는 stateless라 인메모리 카운터가 인스턴스 간 공유되지 않으므로,
@@ -41,7 +42,7 @@ async function checkRateLimit(req) {
     return success ? null : "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
   } catch (err) {
     // Redis 장애 시 폼을 막지 않도록 fail-open (로그만 남김)
-    console.error("[rate-limit] Upstash 오류, 요청 통과 처리:", err.message);
+    console.error("[rate-limit] Upstash 오류, 요청 통과 처리:", errorSummary(err));
     return null;
   }
 }
