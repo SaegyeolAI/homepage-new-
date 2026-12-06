@@ -8,7 +8,7 @@ export function PrivacyBody() {
     <div className="privacy-header">
       <span className="label">LEGAL</span>
       <h1>개인정보처리방침</h1>
-      <p className="privacy-meta">시행일: 2026년 5월 24일</p>
+      <p className="privacy-meta">시행일: 2026년 12월 14일</p>
     </div>
 
     <div className="privacy-body">

@@ -3,7 +3,7 @@
 // 2) src/content 밖 한글 문자열 리터럴 0건(주석 제외) 3) PENDING 키 4) #privacy·#terms 본문이 기준선 + HP-LEGAL-01 개정 차이만 5) em dash 0건
 import fs from "node:fs";
 import path from "node:path";
-import { openSite, save, summary, SITE, BOARDS, CS_MAIL_BOARD, EVIDENCE } from "./common.mjs";
+import { openSite, save, summary, SITE, BOARDS, CS_MAIL_BOARD, EVIDENCE, LEGAL_PUBLISH_DATE } from "./common.mjs";
 import { toolRequire } from "./harness.mjs";
 import { links } from "../src/content/links.js";
 import { UPLOAD_LIMIT_LABEL } from "../src/content/limits.js";
@@ -76,6 +76,7 @@ const changeNo = (hash, x) => {
 // 화면 줄로 옮긴 것입니다(표의 칸은 innerText 에서 공백 하나로 이어짐). L 번호는 HP-FE-04 4장 값입니다. 줄마다 번호를 붙여 허용하고, 번호 없는 줄은 허용하지 않습니다.
 // 표의 줄이 실제 차이에 나오지 않아도 실패로 셉니다(반영 빠짐 확인).
 const LEGAL_CHANGES = [
+  { no: "R-P0·L-4", screen: "privacy", before: ["시행일: 2026년 5월 24일"], after: ["시행일: 2026년 12월 14일"] },
   { no: "R-P1a", screen: "privacy", before: ["채용 지원자 전형 진행 및 결과 안내"], after: [] },
   { no: "R-P1b", screen: "privacy", before: [], after: ["문의 양식의 짧은 시간 반복 제출 제한(부정 이용 방지)"] },
   { no: "R-P2a", screen: "privacy", before: ["문의 폼 이름, 이메일 주소, 문의 내용 홈페이지 내 직접 입력"], after: ["문의 폼 이름, 이메일 주소, 문의 내용(첨부파일 포함, 선택) 홈페이지 내 직접 입력 및 파일 업로드(선택)"] },
@@ -88,6 +89,7 @@ const LEGAL_CHANGES = [
   { no: "R-P10", screen: "privacy", before: ["회사의 여울 서비스는 AI 기반 자동화된 분석을 활용합니다. 다만 본 홈페이지를 통해 수집되는 문의·채용 지원 정보에 대해서는 자동화된 결정을 적용하지 않으며, 담당자가 직접 검토하여 응대합니다."], after: ["회사는 본 홈페이지를 통해 수집되는 문의 정보에 자동화된 결정을 적용하지 않으며, 담당자가 직접 검토하여 응대합니다."] },
   { no: "R-P13a", screen: "privacy", before: ["본 개인정보처리방침은 시행일로부터 적용되며, 법령 및 방침에 따른 변경 내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항 시행 7일 전부터 홈페이지 공지사항을 통하여 고지합니다."], after: ["본 개인정보처리방침은 시행일로부터 적용되며, 법령 및 방침에 따른 변경 내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항 시행 7일 전부터 이 개인정보처리방침 페이지에 변경 내용과 시행일을 게시하여 알립니다."] },
 
+  { no: "R-T0·L-4", screen: "terms", before: ["시행일: 2026년 5월 24일"], after: ["시행일: 2026년 12월 14일"] },
   { no: "R-T1a", screen: "terms", before: ["서비스: 회사가 사이트를 통해 제공하는 제품 소개, 문의 접수, 채용 지원 등 일체의 기능"], after: ["서비스: 회사가 사이트를 통해 제공하는 제품 소개, 문의 접수 등 일체의 기능"] },
   { no: "R-T1b", screen: "terms", before: ["지원자: 사이트 내 채용 지원 폼을 통해 지원서를 제출한 자"], after: [] },
   { no: "R-T2", screen: "terms", before: ["약관 변경 시 시행 7일 전 사이트 공지사항을 통해 고지하며, 변경 후 계속 이용 시 변경된 약관에 동의한 것으로 봅니다."], after: ["약관 변경 시 시행 7일 전부터 이 약관 페이지에 변경 내용과 시행일을 게시하여 알리며, 변경 후 계속 이용 시 변경된 약관에 동의한 것으로 봅니다."] },
@@ -138,6 +140,22 @@ try {
         checks.push({ id: `copy ${key}`, pass: other.length === 0, review: review.length > 0, detail: other.length ? other : review });
       }
     }
+  }
+
+  // C-L5 (HP-FE-04 5장): 처리방침·약관 시행일이 같은 날이고 LEGAL_PUBLISH_DATE + 7일. 이전 판 보기 블록은 대표 결정 2026-12-06 16:01 로 없어 적용 기간 줄 비교는 뺌
+  {
+    const ymd = (s) => { const m = s.match(/(\d{4})년 (\d{1,2})월 (\d{1,2})일/); return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : null; };
+    const got = {};
+    for (const r of ["privacy", "terms"]) {
+      const page = await site.page({ viewport: { width: 1440, height: 900 } });
+      await site.goto(page, r);
+      got[r] = lines(await page.evaluate(() => document.querySelector("main").innerText)).filter((l) => l.startsWith("시행일:")).map(ymd);
+    }
+    const pub = new Date(`${LEGAL_PUBLISH_DATE}T00:00:00Z`);
+    const expect = new Date(pub.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+    detail["legal:effective"] = { LEGAL_PUBLISH_DATE, expect, got };
+    checks.push({ id: "legal 시행일: 처리방침·약관 같은 날, = LEGAL_PUBLISH_DATE + 7일 (이전 판 블록은 대표 결정 2026-12-06 16:01 로 없음)",
+      pass: !Number.isNaN(pub.getTime()) && got.privacy.length === 1 && got.terms.length === 1 && got.privacy[0] === expect && got.terms[0] === expect, detail: { LEGAL_PUBLISH_DATE, expect, got } });
   }
 
   // #privacy, #terms main 텍스트 = 기준선 + HP-LEGAL-01 개정(LEGAL_CHANGES 표의 줄만). 처음 화면 그대로(접힌 블록은 닫힌 채) 읽습니다

@@ -6,7 +6,7 @@ export function TermsBody() {
     <div className="privacy-header">
       <span className="label">LEGAL</span>
       <h1>이용약관</h1>
-      <p className="privacy-meta">시행일: 2026년 5월 24일</p>
+      <p className="privacy-meta">시행일: 2026년 12월 14일</p>
     </div>
 
     <div className="privacy-body">
