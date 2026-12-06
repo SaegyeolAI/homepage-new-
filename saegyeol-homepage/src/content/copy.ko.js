@@ -193,7 +193,6 @@ export const yeoul = {
     title: "웹서비스 취약점 점검부터 수정 방법까지, 한국어 보고서로 제공합니다.",
     lead: "AI 코딩 도구로 서비스를 만드는 팀을 위해 설계했습니다. 보고서의 수정 요청문을 AI 코딩 도구에 그대로 붙여 넣으십시오. 수정할 위치와 수정 후 검증 방법이 함께 들어 있습니다.",
     cta: { primary: "점검 문의", secondary: "점검 흐름 보기" },
-    shotFile: "yeoul-consent-s07.png", // 이미지 이름: yeoul-consent-s07.png
     // 이미지 이름: yeoul-consent-s07.png 의 대체 글(alt, 명세 HP-FE-03 4.5)
     shotDesc: "여울 점검 전 동의 화면. 점검할 주소, 실행할 점검 항목 네 가지, 요청량 상한이 보입니다. 연습용 서비스 기준입니다.",
     shotNote: "연습용 서비스로 구성한 예시 화면입니다.",
