@@ -1,5 +1,7 @@
-// 법률 본문 (개인정보처리방침). HP-LEGAL-01 redline 0.1.2 반영(HP-FE-04, 대표 결정 2026-12-06 15:32). 바뀐 곳은 redline R-P 번호와 HP-FE-04 4장 L-1·L-4.
+// 법률 본문 (개인정보처리방침). HP-LEGAL-01 redline 0.1.2 반영(HP-FE-04, 대표 결정 2026-12-06 15:32). 바뀐 곳은 redline R-P 번호와 HP-FE-04 4장 L-1·L-4, 제13조 이전 판 요청 안내(대표 결정 2026-12-06 16:01, CS 메일은 links.csMail).
 // 바꾼 곳: 바깥 main·container 를 v2 화면 틀로 옮김, 인라인 스타일(marginTop 12)을 className="mt-12" 로 바꿈(ADR-6).
+import { links } from "../links.js";
+
 export function PrivacyBody() {
   return (
     <div className="legal">
@@ -157,6 +159,7 @@ export function PrivacyBody() {
         <p>
           본 개인정보처리방침은 시행일로부터 적용되며, 법령 및 방침에 따른 변경 내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항 시행 7일 전부터 이 개인정보처리방침 페이지에 변경 내용과 시행일을 게시하여 알립니다.
         </p>
+        <p className="mt-12">이전 개인정보처리방침은 {links.csMail}로 요청하시면 메일로 보내 드립니다.</p>
       </section>
 
     </div>
