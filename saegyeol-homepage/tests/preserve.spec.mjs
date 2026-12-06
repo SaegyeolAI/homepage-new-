@@ -276,7 +276,7 @@ add("P-12 로고 → 홈, scrollY 0", impl.logo.hash === "#home" && impl.logo.sc
 // P-13
 add("P-13 법률 링크 → 처리방침·약관 화면", impl.legal.privacy.hash === "#privacy" && impl.legal.terms.hash === "#terms" && impl.legal.privacy.title === base.legal.privacy.title && impl.legal.terms.title === base.legal.terms.title, base.legal, impl.legal);
 // P-14
-add("P-14 처리방침 본문 watson@ 글자", (impl.mailText.privacy || []).includes("watson@saegyeol.ai.kr") && base.routes.privacy.mainText === impl.routes.privacy.mainText, base.mailText.privacy, impl.mailText.privacy);
+add("P-14 처리방침 본문 watson@ 글자 (본문 같음 조건은 HP-FE-04 개정으로 copy.spec C-L1·C-L3 으로 옮김)", (impl.mailText.privacy || []).includes("watson@saegyeol.ai.kr"), base.mailText.privacy, impl.mailText.privacy, "대표 결정 2026-12-06 15:32: HP-LEGAL-01 redline 0.1.2 반영");
 // P-15
 add("P-15 화면 모드 light↔dark, saegyeol-theme-v3, 새로 고침 뒤 유지", eq(base.theme, impl.theme), base.theme, impl.theme);
 add("P-15·P-02 localStorage 키 집합 같음(새 키 없음)", eq(base.storage, impl.storage), base.storage, impl.storage);

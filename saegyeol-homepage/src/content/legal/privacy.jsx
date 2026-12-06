@@ -1,5 +1,5 @@
-// 법률 본문 (개인정보처리방침). 467db06 src/pages/privacy.jsx 에서 글자 변경 없이 옮겼습니다(법률 finding 05·07, 명세 ADR-2).
-// 바꾼 곳: 바깥 main·container 를 v2 화면 틀로 옮김, 인라인 스타일(marginTop 12)을 className="mt-12" 로 바꿈(ADR-6). 글자는 그대로입니다.
+// 법률 본문 (개인정보처리방침). HP-LEGAL-01 redline 0.1.2 반영(HP-FE-04, 대표 결정 2026-12-06 15:32). 바뀐 곳은 redline R-P 번호와 HP-FE-04 4장 L-1·L-4.
+// 바꾼 곳: 바깥 main·container 를 v2 화면 틀로 옮김, 인라인 스타일(marginTop 12)을 className="mt-12" 로 바꿈(ADR-6).
 export function PrivacyBody() {
   return (
     <div className="legal">
@@ -22,7 +22,7 @@ export function PrivacyBody() {
         <p>회사는 다음의 목적을 위하여 개인정보를 처리합니다. 처리한 개인정보는 다음의 목적 이외의 용도로는 이용되지 않으며, 이용 목적이 변경되는 경우에는 별도의 동의를 받는 등 필요한 조치를 이행할 예정입니다.</p>
         <ul>
           <li>서비스 도입 문의 접수 및 CS 응대</li>
-          <li>채용 지원자 전형 진행 및 결과 안내</li>
+          <li>문의 양식의 짧은 시간 반복 제출 제한(부정 이용 방지)</li>
         </ul>
       </section>
 
@@ -40,13 +40,13 @@ export function PrivacyBody() {
           <tbody>
             <tr>
               <td>문의 폼</td>
-              <td>이름, 이메일 주소, 문의 내용</td>
-              <td>홈페이지 내 직접 입력</td>
+              <td>이름, 이메일 주소, 문의 내용(첨부파일 포함, 선택)</td>
+              <td>홈페이지 내 직접 입력 및 파일 업로드(선택)</td>
             </tr>
             <tr>
-              <td>채용 지원 폼</td>
-              <td>이름, 이메일 주소, 포트폴리오 파일</td>
-              <td>홈페이지 내 직접 입력 및 파일 업로드</td>
+              <td>문의 양식 제출 시</td>
+              <td>접속 IP 주소</td>
+              <td>자동 수집(반복 제출 제한 판정에만 사용)</td>
             </tr>
           </tbody>
         </table>
@@ -57,8 +57,8 @@ export function PrivacyBody() {
         <h2>제3조 개인정보의 처리 및 보유 기간</h2>
         <p>회사는 법령에 따른 개인정보 보유·이용 기간 또는 정보주체로부터 개인정보를 수집 시에 동의받은 개인정보 보유·이용 기간 내에서 개인정보를 처리·보유합니다.</p>
         <ul>
-          <li><strong>문의 접수 및 CS 응대 목적:</strong> 수집일로부터 3년</li>
-          <li><strong>채용 지원 목적:</strong> 채용 전형 종료 후 3년</li>
+          <li><strong>문의 접수 및 CS 응대 목적(이름, 이메일 주소, 문의 내용과 첨부파일):</strong> 수집일로부터 3년</li>
+          <li><strong>반복 제출 제한 목적(접속 IP 주소):</strong> 수집 시점부터 최대 약 20분 보관한 뒤 자동 삭제</li>
         </ul>
         <p className="mt-12">단, 관계 법령에 따라 보존이 필요한 경우 해당 기간 동안 보관합니다.</p>
       </section>
@@ -69,6 +69,8 @@ export function PrivacyBody() {
         <ul>
           <li><strong>전자적 파일 형태:</strong> 복구 및 재생이 불가능한 방법으로 영구 삭제</li>
           <li><strong>서면, 출력물 등:</strong> 분쇄 또는 소각</li>
+          <li><strong>문의 메일:</strong> 보유 기간이 끝나는 즉시 메일 수신함에서 삭제합니다.</li>
+          <li><strong>접속 IP 주소:</strong> 반복 제출 제한 저장소에서 보관 시간이 지나면 자동으로 삭제됩니다.</li>
         </ul>
       </section>
 
@@ -123,7 +125,7 @@ export function PrivacyBody() {
       <section className="privacy-section">
         <h2>제10조 자동화된 결정에 관한 사항</h2>
         <p>
-          회사의 여울 서비스는 AI 기반 자동화된 분석을 활용합니다. 다만 본 홈페이지를 통해 수집되는 문의·채용 지원 정보에 대해서는 자동화된 결정을 적용하지 않으며, 담당자가 직접 검토하여 응대합니다.
+          회사는 본 홈페이지를 통해 수집되는 문의 정보에 자동화된 결정을 적용하지 않으며, 담당자가 직접 검토하여 응대합니다.
         </p>
       </section>
 
@@ -153,7 +155,7 @@ export function PrivacyBody() {
       <section className="privacy-section">
         <h2>제13조 개인정보 처리방침의 변경</h2>
         <p>
-          본 개인정보처리방침은 시행일로부터 적용되며, 법령 및 방침에 따른 변경 내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항 시행 7일 전부터 홈페이지 공지사항을 통하여 고지합니다.
+          본 개인정보처리방침은 시행일로부터 적용되며, 법령 및 방침에 따른 변경 내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항 시행 7일 전부터 이 개인정보처리방침 페이지에 변경 내용과 시행일을 게시하여 알립니다.
         </p>
       </section>
 
