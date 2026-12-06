@@ -158,7 +158,7 @@ try {
       pass: !Number.isNaN(pub.getTime()) && got.privacy.length === 1 && got.terms.length === 1 && got.privacy[0] === expect && got.terms[0] === expect, detail: { LEGAL_PUBLISH_DATE, expect, got } });
   }
 
-  // #privacy, #terms main 텍스트 = 기준선 + HP-LEGAL-01 개정(LEGAL_CHANGES 표의 줄만). 처음 화면 그대로(접힌 블록은 닫힌 채) 읽습니다
+  // #privacy, #terms main 텍스트 = 기준선 + HP-LEGAL-01 개정(LEGAL_CHANGES 표의 줄만). 처음 화면 그대로 읽습니다
   const baseline = JSON.parse(fs.readFileSync(path.join(EVIDENCE, "baseline.json"), "utf8"));
   for (const r of ["privacy", "terms"]) {
     const page = await site.page({ viewport: { width: 1440, height: 900 } });

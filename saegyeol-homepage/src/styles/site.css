@@ -224,7 +224,7 @@
 .value-no { display: block; margin-bottom: 12px; font-family: var(--font); font-variant-numeric: tabular-nums; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-text-muted); }
 .value-t { margin: 0 0 8px; font-size: var(--h3); line-height: var(--h3-lh); }
 
-/* ---- 법률 본문 (글자는 지금 그대로) ---- */
+/* ---- 법률 본문 (HP-LEGAL-01 redline 0.1.2 반영, HP-FE-04) ---- */
 .legal { max-width: 820px; }
 .privacy-header { margin-bottom: 32px; }
 .privacy-header .label { display: block; margin-bottom: 8px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--c-text-muted); }
