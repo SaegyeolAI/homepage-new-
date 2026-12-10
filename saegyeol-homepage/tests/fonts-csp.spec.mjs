@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { openSite, save, summary, SITE, BASELINE_SITE } from "./common.mjs";
+import { openSite, save, summary, SITE, BASELINE_SITE, EVIDENCE } from "./common.mjs";
 import { CSP, CSP_META } from "../scripts/csp.mjs";
 
 // QA 27 (리뷰 B-1 반영): Pretendard 부분 집합은 OFL 수정판이라 Reserved Font Name 대신 SaegyeolText 이름을 씁니다
@@ -27,6 +27,33 @@ for (const w of [1440, 390]) {
     await site.harvest(page);
   }
 }
+// M-8 (HP-FE-05): 영어 화면 4개에서 SaegyeolText 로드된 굵기와, 본문 글자 몇 개에 대해 document.fonts.check (대체 글꼴 없음)
+const m8 = [];
+{
+  const ctx = await site.context({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => { try { if (location.protocol === "http:") localStorage.setItem("saegyeol-lang-v1", "en"); } catch { /* */ } });
+  const page = await ctx.newPage();
+  for (const r of ["home", "product", "faq", "contact"]) {
+    await site.goto(page, r);
+    await page.evaluate(() => document.fonts.ready);
+    m8.push({ r, ...(await page.evaluate((FAMILY) => {
+      const sample = [...new Set(document.querySelector("main").innerText.replace(/\s+/g, ""))].join("");
+      const missing = [...sample].filter((ch) => ![400, 600, 700].every((w) => document.fonts.check(`${w} 16px "${FAMILY}"`, ch)));
+      return { chars: [...new Set(document.body.innerText.replace(/\s+/g, ""))].join(""), lang: document.documentElement.lang, loaded: [...document.fonts].filter((x) => x.family.replace(/["']/g, "") === FAMILY && x.status === "loaded").map((x) => x.weight).sort(), sampleChars: sample.length, missing: missing.slice(0, 20), h1: getComputedStyle(document.querySelector("h1")).fontFamily.split(",")[0].replace(/["']/g, "").trim() };
+    }, FAMILY)) });
+    await site.harvest(page);
+  }
+  // 화면 글자가 모두 부분 글꼴(400) cmap 안에 있는지 fontTools 로 확인(document.fonts.check 는 글자 없는 경우를 못 잡음)
+  const allChars = [...new Set(m8.map((x) => x.chars).join(""))].join("");
+  const cmapPy = "import sys,glob\nfrom fontTools.ttLib import TTFont\nf=TTFont(glob.glob(sys.argv[1]+'/SaegyeolText-400.*.woff')[0])\nc=f.getBestCmap()\nprint(''.join(ch for ch in sys.argv[2] if ord(ch) not in c))";
+  const notInFont = execFileSync("python3", ["-I", "-c", cmapPy, path.join(SITE, "public", "fonts"), allChars], { encoding: "utf8" }).trim();
+  m8.forEach((x) => { delete x.chars; });
+  m8.push({ allChars: allChars.length, notInFont });
+  fs.mkdirSync(path.join(EVIDENCE, "measure"), { recursive: true });
+  fs.writeFileSync(path.join(EVIDENCE, "measure", "M-8.json"), JSON.stringify(m8, null, 1));
+}
+checks.push({ id: "M-8 영어 화면 4개: SaegyeolText 로드, main 글자 전부 document.fonts.check 통과(400·600·700), 화면 글자 전부 부분 글꼴 cmap 안(대체 글꼴 없음) (HP-FE-05)", pass: m8.length === 5 && m8[4].notInFont === "" && m8.slice(0, 4).every((x) => x.lang === "en" && x.loaded.length >= 1 && x.missing.length === 0 && x.h1 === FAMILY), detail: m8 });
+
 const log = await site.close();
 const fontOk = (x) => x.h1 === FAMILY && x.p === FAMILY && x.loaded.length >= 1;
 checks.push({ id: "h1·p 계산된 font-family 첫 값 SaegyeolText, document.fonts 에 SaegyeolText loaded", pass: fontRows.every(fontOk), detail: fontRows.filter((x) => !fontOk(x)) });

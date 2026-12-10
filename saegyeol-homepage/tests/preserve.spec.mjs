@@ -279,7 +279,11 @@ add("P-13 법률 링크 → 처리방침·약관 화면", impl.legal.privacy.has
 add("P-14 처리방침 본문 watson@ 글자 (본문 같음 조건은 HP-FE-04 개정으로 copy.spec \"legal text privacy\" 검사로 옮김)", (impl.mailText.privacy || []).includes("watson@saegyeol.ai.kr"), base.mailText.privacy, impl.mailText.privacy, "대표 결정 2026-12-06 15:32: HP-LEGAL-01 redline 0.1.2 반영");
 // P-15
 add("P-15 화면 모드 light↔dark, saegyeol-theme-v3, 새로 고침 뒤 유지", eq(base.theme, impl.theme), base.theme, impl.theme);
-add("P-15·P-02 localStorage 키 집합 같음(새 키 없음)", eq(base.storage, impl.storage), base.storage, impl.storage);
+// HP-FE-05 FL-1: 화면 언어 저장 키 saegyeol-lang-v1 하나만 새로 생김(첫 그림 전 boot 가 읽음). 그 밖의 키 집합은 기준선과 같아야 함
+const LANG_KEY_V3 = "saegyeol-lang-v1";
+const storageV3 = { get: [...new Set([...base.storage.get, LANG_KEY_V3])].sort(), set: base.storage.set };
+const implStorage = { get: [...impl.storage.get].sort(), set: impl.storage.set };
+add("P-15·P-02 localStorage 키 집합 같음(새 키는 언어 키 saegyeol-lang-v1 하나만) (v3: FL-1)", eq(storageV3, implStorage), base.storage, impl.storage, "HP-FE-05 FL-1: 기대값 = 기준선 + saegyeol-lang-v1(get)");
 // P-16
 add("P-16 푸터 팀 소개 → #team", impl.footerTeam.hash === "#team" && impl.footerTeam.title === base.footerTeam.title, base.footerTeam, impl.footerTeam);
 add("P-16 푸터 채용 링크 폐지 (대표 결정 2026-12-05 18:50): 푸터 \"채용\" 0개, #recruit 요소 0개, #team 도착 scrollY 0, #recruit 주소는 홈",

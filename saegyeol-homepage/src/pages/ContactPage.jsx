@@ -3,9 +3,10 @@ import { Section, TwoCol } from "../ds/layout.jsx";
 import { H1, Text } from "../ds/text.jsx";
 import { ContactTable, AbuseNote } from "../domain/home.jsx";
 import { ContactForm } from "../domain/forms.jsx";
-import { contact } from "../content/copy.ko.js";
+import { useCopy } from "../ds/lang.jsx";
 
 export function ContactPage() {
+  const { contact } = useCopy();
   return (
     <Section id="contact-form" bg="foam">
       <TwoCol variant="contact"

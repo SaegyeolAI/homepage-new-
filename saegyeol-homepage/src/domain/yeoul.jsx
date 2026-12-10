@@ -5,12 +5,13 @@ import { H2, H3, Text, Caption, Keep } from "../ds/text.jsx";
 import { BrowserFrame, Screenshot } from "../ds/media.jsx";
 import { REPORT_SHOTS } from "../content/shots.js";
 import { Button } from "../ds/button.jsx";
-import { yeoul } from "../content/copy.ko.js";
+import { useCopy } from "../ds/lang.jsx";
 
 const StepNum = ({ n, size = 13 }) => <span className={`num num-${size}`}>{n}</span>;
 
 // 4-2 점검 흐름 (#flow). 순서가 있는 단계라 ol/li
 export function FlowList() {
+  const { yeoul } = useCopy();
   return (
     <ol aria-label={yeoul.flow.label} className="flow">
       {yeoul.flow.items.map(([n, icon, title, body]) => (
@@ -29,27 +30,23 @@ export function FlowList() {
   );
 }
 
-// 4-3 준비물: 테스트 계정 구성
+// 4-3 준비물: 테스트 계정 (copy-review 7.17 대체, 대표 12-11): 목록·번호 없이 소제목 + 한 문장 문단(조정자 지침 12-11)
 export function PrepList() {
-  const n = yeoul.prep.accounts.length;
+  const { yeoul } = useCopy();
   return (
-    <Card pad={16}>
-      <ul aria-label={yeoul.prep.listLabel} className="prep">
-        {yeoul.prep.accounts.map((a, i) => (
-          <li key={a} className="prep-i">
-            <span className="avatar"><Icon name="user" size={20} tone="tide" /></span>
-            <span className="prep-name">{a}</span>
-            <span className="prep-count">{`${i + 1} / ${n}`}</span>
-          </li>
-        ))}
-      </ul>
+    <Card pad={24}>
+      <div className="prep-head">
+        <span className="avatar"><Icon name="user" size={20} tone="tide" /></span>
+        <H3 className="mb-0">{yeoul.prep.listLabel}</H3>
+      </div>
+      <Text size="s15" tone="reef">{yeoul.prep.accounts}</Text>
     </Card>
   );
 }
 
 // 4-4 점검 항목 (#checks): 784px 이상 표, 783px 이하 카드. CSS 로만 바꿉니다(ADR-6, JS 폭 측정 없음).
 export function ChecksTable() {
-  const C = yeoul.checks;
+  const C = useCopy().yeoul.checks;
   return (
     <>
       <div className="checks-cards">
@@ -89,7 +86,7 @@ export function ChecksTable() {
 
 // 4-5 점검 범위와 제한 (#limits)
 export function LimitsBlock() {
-  const L = yeoul.limits;
+  const L = useCopy().yeoul.limits;
   return (
     <TwoCol variant="limits"
       left={<H2 className="mb-0">{L.title}</H2>}
@@ -103,9 +100,7 @@ export function LimitsBlock() {
               </li>
             ))}
           </ul>
-          <div className="tint-box mt-24">
-            <Text size="s15">{L.icon}</Text>
-          </div>
+          {/* 7.32 아이콘 버튼 안내 상자는 대표 삭제 승인(12-11)으로 요소째 뺌 */}
         </>
       )} />
   );
@@ -113,7 +108,7 @@ export function LimitsBlock() {
 
 // 4-6 판정 원칙: 정의 목록(dl). 머리 줄은 보이는 장식이라 aria-hidden (QA-HP-20261204-16)
 export function VerdictRules() {
-  const V = yeoul.verdict;
+  const V = useCopy().yeoul.verdict;
   return (
     <>
       <div className="maxw-760">
@@ -138,7 +133,7 @@ export function VerdictRules() {
 
 // 4-7 보고서
 export function ReportSection() {
-  const R = yeoul.report;
+  const R = useCopy().yeoul.report;
   return (
     <>
       <H2 className="mb-32">{R.title}</H2>
@@ -149,11 +144,13 @@ export function ReportSection() {
             <H3>{title}</H3>
             <Text size="s15" tone="reef">{body}</Text>
             <div className="sp-20" />
-            {/* 이미지 이름: yeoul-report-expert.png(1440×880), yeoul-report-nonexpert.png(1440×1825). 실제 화면, lazy, 크기는 shots.js (명세 HP-FE-03 4.4) */}
+            {/* 이미지 이름: yeoul-report-expert.png(1440×880, 막대 2개), yeoul-report-nonexpert.png(막대 2개 + 아래 잘라 냄). 실제 화면, lazy, 크기는 shots.js (명세 HP-FE-03 4.4, HP-FE-05 FL-10) */}
             <BrowserFrame><Screenshot src={REPORT_SHOTS[fname].src} alt={desc} width={REPORT_SHOTS[fname].width} height={REPORT_SHOTS[fname].height} /></BrowserFrame>
           </Card>
         )])} />
       </div>
+      {/* copy-review 7.42b: 그림 두 장 묶음 아래 가림 안내 한 번(shotNote 와 같은 모양, 디자인 재검증 non_blocking 1) */}
+      <Caption className="mt-12">{R.maskNote}</Caption>
       <div className="prompt-box">
         {R.promptParts.map(([t, b]) => (
           <div key={t} className="prompt-part">
@@ -171,7 +168,7 @@ export function ReportSection() {
 
 // 4-8 재점검
 export function RecheckSection() {
-  const V = yeoul.verify;
+  const V = useCopy().yeoul.verify;
   return (
     <TwoCol variant="verify"
       left={<><div className="mb-16"><Badge kind="free">{V.badge}</Badge></div><H2 className="mb-0">{V.title}</H2></>}
@@ -181,6 +178,7 @@ export function RecheckSection() {
 
 // 4-9 도입 문의 (#pricing 안)
 export function PricingCard() {
+  const { yeoul } = useCopy();
   return (
     <div className="pricing">
       <div className="pricing-t"><H2 className="mb-0">{yeoul.pricing.title}</H2></div>

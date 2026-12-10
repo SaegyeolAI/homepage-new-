@@ -1,18 +1,19 @@
 // 홈 (원고 3장, 시안 Main·Main-mobile). 순서: 히어로(물보라) > 문제 정의(흰색) > 여울(물보라) > 검증 기준(흰색) > 회사 소개·문의(물보라)
 import { Fragment } from "react";
 import { Section, TwoCol, FlexRow, Card } from "../ds/layout.jsx";
-import { H1, H2, H3, Text } from "../ds/text.jsx";
+import { H1, H2, H3, Text, Lines } from "../ds/text.jsx";
 import { Button, ButtonRow } from "../ds/button.jsx";
 import { Icon } from "../ds/icons.jsx";
 import { RouteLink } from "../ds/route.jsx";
 import { ReportMock, CeoCard, ContactTable, AbuseNote } from "../domain/home.jsx";
 import { StepNum } from "../domain/yeoul.jsx";
-import { home } from "../content/copy.ko.js";
+import { useCopy } from "../ds/lang.jsx";
 
+// 히어로 (design-spec 3장): .sec-hero 는 1200 이상에서 헤더 아래 한 화면 높이·세로 가운데, 목업 칸 600px
 function Hero() {
-  const H = home.hero;
+  const H = useCopy().home.hero;
   return (
-    <Section bg="foam">
+    <Section bg="foam" className="sec-hero">
       <TwoCol variant="hero"
         left={(
           <>
@@ -30,7 +31,7 @@ function Hero() {
 }
 
 function Problem() {
-  const P = home.problem;
+  const P = useCopy().home.problem;
   return (
     <Section bg="white">
       <TwoCol variant="problem"
@@ -47,7 +48,7 @@ function Problem() {
 }
 
 function Steps() {
-  const S = home.steps;
+  const S = useCopy().home.steps;
   return (
     <Section bg="foam">
       <H2 className="mb-32-40">{S.title}</H2>
@@ -82,7 +83,7 @@ function Steps() {
 }
 
 function Principles() {
-  const P = home.principles;
+  const P = useCopy().home.principles;
   return (
     <Section bg="white">
       <H2 className="mb-32-40">{P.title}</H2>
@@ -90,7 +91,8 @@ function Principles() {
         <Card pad={24} full>
           <div className="mb-16"><Icon name={icon} size={24} tone="tide" /></div>
           <H3>{t}</H3>
-          <Text size="s15" tone="reef">{b}</Text>
+          {/* 본문이 빈 카드(4.28 삭제, 대표 12-11)는 본문 요소를 그리지 않음 */}
+          {b ? <Text size="s15" tone="reef">{b}</Text> : null}
         </Card>
       )])} />
     </Section>
@@ -98,15 +100,17 @@ function Principles() {
 }
 
 function CompanyContact() {
+  const { home } = useCopy();
   const C = home.company;
   const K = home.contact;
   return (
     <Section bg="foam">
       <TwoCol variant="contact"
         left={(
-          // 회사 소개 블록 #company (푸터·여울 마무리 CTA 의 "회사 소개"가 여기로 옴)
-          <div id="company">
-            <H2>{C.title}</H2>
+          // 회사 소개 블록 #company (푸터·여울 마무리 CTA 의 "회사 소개"가 여기로 옴). 앵커 이동이 스냅에 끌려가지 않게 스냅 지점으로 둠(.snap-start)
+          // 제목은 대표 확정 두 줄(4.31): 줄마다 <br />
+          <div id="company" className="snap-start">
+            <H2><Lines lines={C.title} /></H2>
             <Text tone="reef" mb={24}>{C.body}</Text>
             <p className="motto">{C.motto}</p>
             <CeoCard />

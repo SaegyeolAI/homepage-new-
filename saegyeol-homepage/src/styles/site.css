@@ -1,12 +1,21 @@
 /* 도메인·화면 스타일 (src/domain, src/pages). 치수는 gen_boards.py 의 값과 같습니다. */
 
-/* ---- 머리 (header) ---- */
-.hd { background: var(--c-bg); border-bottom: 1px solid var(--c-line); }
-.hd-in {
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "brand toggle" "nav nav";
-  align-items: center;
+/* ---- 머리 (header) ----
+   HP-FE-05 design-spec 1장: 고정(sticky), 안쪽 틀 .wrap-hd(최대 1440, 좌우 --hd-gx). 아래 선은 inset 그림자라 높이(--hd-h)에 더해지지 않습니다.
+   모바일 2줄(56 + 44 = 100px): 1줄 로고 | 언어 | 다크, 2줄 메뉴. PC 72px 한 줄: 로고 ... 메뉴 | 구분선 | 언어 | 다크 */
+.hd {
+  position: sticky; top: 0; z-index: var(--z-header);
+  background-color: var(--c-bg); box-shadow: inset 0 -1px 0 var(--c-line);
 }
-.brand { grid-area: brand; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; height: 60px; text-decoration: none; color: var(--c-text); justify-self: start; }
+.hd[data-scrolled="true"] { box-shadow: inset 0 -1px 0 var(--c-line), var(--c-hd-shadow); }
+@media (max-height: 479px) { .hd { position: static; } }
+@media print { .hd { position: static; } }
+.wrap-hd { max-width: var(--hd-max); margin: 0 auto; padding: 0 var(--hd-gx); }
+.hd-in {
+  display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "brand lang toggle" "nav nav nav";
+  column-gap: 8px; align-items: center;
+}
+.brand { grid-area: brand; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; height: 56px; text-decoration: none; color: var(--c-text); justify-self: start; }
 .brand:hover { color: var(--c-text); }
 .logo { width: 32px; height: 32px; }
 /* 로고 두 장 중 모드에 맞는 한 장만 (DSN-20261205-01 1.4) */
@@ -16,11 +25,21 @@
 .brand-name { font-size: 17px; font-weight: 700; color: var(--c-text); }
 .hd-toggle {
   grid-area: toggle; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
-  border-radius: 8px; border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-text); cursor: pointer; padding: 0;
+  border-radius: 8px; border: 1px solid var(--c-line); background-color: var(--c-bg); color: var(--c-text); cursor: pointer; padding: 0;
+  --fill: var(--c-fill-control);
 }
+/* 언어 버튼 (design-spec 1.5): 글자는 바뀔 언어 이름. 채움은 다크 모드 버튼과 같은 --c-fill-control */
+.hd-lang {
+  grid-area: lang; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 12px;
+  border-radius: 8px; border: 1px solid var(--c-line); background-color: var(--c-bg); color: var(--c-text); cursor: pointer;
+  font-family: var(--font); font-size: 14px; font-weight: 600; white-space: nowrap;
+  --fill: var(--c-fill-control);
+}
+.hd-sep { display: none; }
+/* 2줄 메뉴: 위 선은 inset 그림자(44px 안에 그림) */
 .hd-nav {
   grid-area: nav; display: flex; flex-wrap: wrap; align-items: center; gap: 0;
-  border-top: 1px solid var(--c-line); margin: 0 calc(-1 * var(--gx)); padding: 0 calc(var(--gx) - 8px);
+  box-shadow: inset 0 1px 0 var(--c-line); margin: 0 calc(-1 * var(--hd-gx)); padding: 0 calc(var(--hd-gx) - 8px);
 }
 .hd-link {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 15px; font-weight: 600;
@@ -29,10 +48,12 @@
 .hd-link:hover { color: var(--c-link); }
 .hd-link[aria-current="page"] { color: var(--c-link); border-bottom-color: var(--c-link); }
 @media (min-width: 784px) {
-  .hd-in { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 72px; }
+  .hd-in { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; height: var(--hd-h); }
   .brand { height: auto; }
-  .hd-nav { margin: 0 0 0 auto; padding: 0; border-top: 0; gap: 8px; }
+  .hd-nav { margin: 0 0 0 auto; padding: 0; box-shadow: none; gap: 8px; }
   .hd-link { padding: 0 12px; }
+  .hd-sep { display: block; flex: none; width: 1px; height: 24px; margin: 0 8px; background-color: var(--c-line); }
+  .hd-toggle { margin-left: 8px; }
 }
 
 /* ---- 마무리 CTA ---- */
@@ -72,21 +93,39 @@
 }
 .ft-legal { display: inline-block; padding: 2px 0; color: var(--c-text-muted); }
 
+/* ---- 홈: 히어로 (HP-FE-05 design-spec 3장) ----
+   1200 이상: 헤더 아래 한 화면 높이, 세로 가운데, 칸 minmax(0,1fr) | 600px, 칸 사이 48px. 높이 640 미만 PC 는 한 화면 기준에서 뺌(3.4)
+   784~1199: 글과 목업을 위아래로 쌓고 목업 최대 600px 왼쪽 정렬. 1199 이하에서는 목업 감싸개도 스냅 지점(3.5) */
+.mock-wrap { min-width: 0; }
+@media (max-width: 1199px) {
+  .sec-hero .tc { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .sec-hero .tc-l, .sec-hero .tc-r { flex: none; }
+  .mock-wrap { max-width: var(--hero-mock-max); scroll-snap-align: start; scroll-margin-top: calc(var(--hd-h) + 16px); }
+}
+@media (min-width: 1200px) {
+  .sec-hero { min-height: calc(100svh - var(--hd-h)); display: flex; align-items: center; padding: clamp(32px, 5svh, 56px) 0; }
+  .sec-hero > .wrap { width: 100%; }
+  .sec-hero .tc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--hero-mock-max)); gap: 48px; align-items: start; }
+}
+@media (min-width: 1200px) and (max-height: 639px) {
+  .sec-hero { min-height: 0; display: block; padding: var(--pad) 0; }
+}
+
 /* ---- 홈: 보고서 목업 ---- */
 .mock { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: var(--c-surface); box-shadow: var(--c-shadow); }
 .mock-url {
   min-width: 0; height: 22px; display: flex; align-items: center; padding: 0 12px;
   font-family: var(--mono); font-size: 11px; color: var(--c-text-muted); overflow: hidden; white-space: nowrap;
 }
+/* 목업 높이 예산(design-spec 3.3): 본문 패딩 16, 요약 줄 아래 12, 발견 카드 위아래 14, 판정 줄 6, 설명 아래 10, 요청문 상자 위아래 14 */
 .mock-body { padding: 16px; background: var(--c-sub); }
-@media (min-width: 784px) { .mock-body { padding: 20px; } }
-.mock-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.mock-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .mock-head { margin: 0; font-size: 12px; line-height: 18px; color: var(--c-text-muted); }
 .mock-host { margin: 2px 0 0; font-family: var(--mono); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--c-text); }
 .mock-badges { display: flex; gap: 8px; flex-wrap: wrap; }
-.mock-finding { background: var(--c-surface); border: 1px solid var(--c-line); border-left: 4px solid var(--confirm); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.mock-finding { background: var(--c-surface); border: 1px solid var(--c-line); border-left: 4px solid var(--confirm); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
 .mock-ft { margin: 0 0 4px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--c-text); }
-.mock-fb { margin: 0 0 12px; font-size: 13px; line-height: 20px; color: var(--c-text-muted); }
+.mock-fb { margin: 0 0 10px; font-size: 13px; line-height: 20px; color: var(--c-text-muted); }
 .mock-sub { margin: 0 0 8px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--c-text); }
 .mock-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 /* 칩 안 줄바꿈 금지, 칩끼리 접힘은 허용(디자인 명세 3.2) */
@@ -94,9 +133,9 @@
 /* 한국어 값이라 Mono 금지(v5.0 4.1, 디자인 명세 3.1) */
 .chip-v { font-family: var(--font); color: var(--c-text); }
 /* 판정 줄: 제목과 설명 사이 배지 둘(확정 + 급한 정도) */
-.mock-urg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.mock-urg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
 .badge-ic { margin-right: 4px; }
-.mock-prompt { background: var(--c-dark-block); border-radius: 12px; padding: 16px; }
+.mock-prompt { background: var(--c-dark-block); border-radius: 12px; padding: 14px 16px; }
 .mock-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .mock-prompt-k { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--tint); }
 .mock-copy { font-size: 12px; line-height: 18px; color: var(--surf); border: 1px solid var(--navy-h); border-radius: 8px; padding: 2px 8px; }
@@ -152,6 +191,7 @@
 .flow-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .icon-tile { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: var(--c-tint); }
 .prep { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.prep-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .prep-i { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 8px; background: var(--c-sub); }
 .avatar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 9999px; background: var(--c-tint); flex: none; }
 .prep-name { flex: 1; font-size: 16px; font-weight: 600; color: var(--c-text); }
@@ -242,3 +282,5 @@
 .privacy-contact-box .row { display: flex; gap: 12px; font-size: 15px; line-height: 26px; }
 .privacy-contact-box .k { flex: none; width: 64px; color: var(--c-text-muted); }
 .privacy-section .mt-12 { margin-top: 12px; }
+/* 영어 화면 법률 안내 상자(copy-review 2.14, .status 모양) */
+.legal-note { max-width: 820px; margin-bottom: 32px; }

@@ -1,38 +1,40 @@
 // 문의 양식(P-01~P-03, Contact-states 15행).
 // 요청 모양은 지금 코드와 같습니다: POST, FormData, 필드 순서 name, email, message, file.
 // 서버 응답 본문의 error 값은 화면·속성·콘솔 어디에도 쓰지 않습니다(N-2).
+// 전송 결과(성공·연결 오류·서버 오류·파일 큼·요청 제한)는 양식 안 상자 대신 토스트로 알립니다(HP-FE-05 FL-7). 칸 오류는 칸 아래 그대로입니다.
 import { useReducer, useRef } from "react";
 import { Icon } from "../ds/icons.jsx";
 import { RouteLink } from "../ds/route.jsx";
-import { FieldLabel, FieldTitle, FieldError, TextInput, TextArea, FileDrop, Alert, Status, SubmitButton } from "../ds/form.jsx";
+import { FieldLabel, FieldTitle, FieldError, TextInput, TextArea, FileDrop, SubmitButton } from "../ds/form.jsx";
 import { Caption } from "../ds/text.jsx";
-import { contact as CC } from "../content/copy.ko.js";
+import { useCopy } from "../ds/lang.jsx";
 import { links } from "../content/links.js";
 import { UPLOAD_ACCEPT, MAX_NAME, MIN_MESSAGE, MAX_MESSAGE, SUBMIT_COOLDOWN_MS, LAST_SUBMIT_KEY } from "../content/limits.js";
 import { checkName, checkEmail, checkMessage, checkFile } from "./validate.js";
 import { postForm, useSubmitLock } from "./submit.js";
+import { useToast } from "./toast.jsx";
 
 const initial = (fields) => ({
   values: Object.fromEntries(fields.map((f) => [f, ""])),
   file: null,
   errors: {},
-  status: "idle", // idle | sending | ok | error | rate
+  status: "idle", // idle | sending (전송 결과는 토스트)
 });
 
 function reducer(state, action) {
   switch (action.type) {
     case "set": {
       const errors = { ...state.errors, [action.field]: null };
-      return { ...state, values: { ...state.values, [action.field]: action.value }, errors, status: state.status === "ok" ? "idle" : state.status };
+      return { ...state, values: { ...state.values, [action.field]: action.value }, errors };
     }
     case "file":
-      return { ...state, file: action.file, errors: { ...state.errors, file: action.error }, status: state.status === "ok" ? "idle" : state.status };
+      return { ...state, file: action.file, errors: { ...state.errors, file: action.error } };
     case "invalid":
       return { ...state, errors: action.errors, status: "idle" };
     case "status":
       return { ...state, status: action.status };
     case "reset":
-      return { ...initial(Object.keys(state.values)), status: "ok" };
+      return initial(Object.keys(state.values));
     default:
       return state;
   }
@@ -59,13 +61,8 @@ function focusFirst(order, errors, refs) {
   if (first && refs[first] && refs[first].current) refs[first].current.focus();
 }
 
-function Feedback({ status, copy }) {
-  if (status === "error") return <Alert tone="error">{copy.error.general}</Alert>;
-  if (status === "rate") return <Alert tone="rate">{copy.error.rateLimit}</Alert>;
-  return null;
-}
-
 export function PrivacyNotice({ id }) {
+  const CC = useCopy().contact;
   return (
     <p id={id} className="privacy-note">
       {CC.form.privacyBefore}<RouteLink to="privacy" className="inline-link">{CC.form.privacyLink}</RouteLink>{CC.form.privacyAfter}
@@ -78,9 +75,14 @@ function SendTo({ text }) {
 }
 
 export function ContactForm() {
+  const CC = useCopy().contact;
+  const toast = useToast();
   const [state, dispatch] = useReducer(reducer, ["name", "email", "message"], initial);
   const lock = useSubmitLock();
   const refs = { name: useRef(null), email: useRef(null), message: useRef(null), file: useRef(null) };
+  const submitRef = useRef(null);
+  // 토스트를 닫으면 초점을 제출 버튼으로 돌립니다(design-spec 6.5)
+  const notify = (kind) => toast.show({ kind, returnFocus: () => submitRef.current });
   const onPick = useFileField(dispatch, refs.file, false);
   const E = CC.form.error;
   const { values, file, errors, status } = state;
@@ -95,10 +97,10 @@ export function ContactForm() {
       focusFirst(["name", "email", "message"], next, refs);
       return;
     }
-    // P-02: 성공한 제출 뒤 60초 안 재제출은 보내지 않음. 문구는 v2 "요청 횟수 제한"
+    // P-02: 성공한 제출 뒤 60초 안 재제출은 보내지 않음. 요청 제한 토스트(6.20)
     const last = parseInt(localStorage.getItem(LAST_SUBMIT_KEY) || "0", 10);
     if (Date.now() - last < SUBMIT_COOLDOWN_MS) {
-      dispatch({ type: "status", status: "rate" });
+      notify("rate");
       return;
     }
     lock(async () => {
@@ -114,8 +116,11 @@ export function ContactForm() {
         localStorage.setItem(LAST_SUBMIT_KEY, String(Date.now()));
         if (refs.file.current) refs.file.current.value = "";
         dispatch({ type: "reset" });
+        notify("success");
       } else {
-        dispatch({ type: "status", status: result });
+        // 입력값은 그대로 둡니다(design-spec 5.5). 결과 종류: rate | network | tooLarge | error
+        dispatch({ type: "status", status: "idle" });
+        notify(result);
       }
     });
   };
@@ -153,9 +158,7 @@ export function ContactForm() {
       <div className="fgroup gap-12">
         <PrivacyNotice id="cf-privacy" />
         <SendTo text={CC.form.sendTo(links.csMail)} />
-        <Feedback status={status} copy={CC.form} />
-        <Status>{status === "ok" ? CC.form.success : null}</Status>
-        <SubmitButton sending={status === "sending"} label={CC.form.submit} sendingLabel={CC.form.sending} describedBy="cf-privacy" />
+        <SubmitButton sending={status === "sending"} label={CC.form.submit} sendingLabel={CC.form.sending} describedBy="cf-privacy" buttonRef={submitRef} />
       </div>
     </form>
   );

@@ -18,6 +18,8 @@ const PATHS = {
   ok: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "m9 12 2 2 4-4" }]],
   mail: [["rect", { width: 20, height: 16, x: 2, y: 4, rx: 2 }], ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" }]],
   x: [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]],
+  // HP-FE-05: 영어 화면 법률 안내 상자(design-spec 2장 "아이콘 info 20px")
+  info: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 16v-4" }], ["path", { d: "M12 8h.01" }]],
 };
 
 // size 는 픽셀(크기 단계 클래스 ic-16 ~ ic-28), tone 은 색 클래스(t-navy, t-tide, t-reef, t-white, t-confirm, t-warn).

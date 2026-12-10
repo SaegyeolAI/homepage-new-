@@ -2,9 +2,10 @@
 import { Section } from "../ds/layout.jsx";
 import { H1, Text } from "../ds/text.jsx";
 import { ClosingCTA } from "../domain/chrome.jsx";
-import { faq } from "../content/copy.ko.js";
+import { useCopy } from "../ds/lang.jsx";
 
 export function FaqPage() {
+  const { faq } = useCopy();
   return (
     <>
       <Section id="faq" bg="white">

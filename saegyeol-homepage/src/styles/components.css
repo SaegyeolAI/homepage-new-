@@ -89,14 +89,30 @@
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 8px;
   border: 1px solid; font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap;
 }
-.btn-primary { background: var(--c-action-bg); color: var(--c-action-text); border-color: var(--c-action-bg); }
-.btn-primary:hover { background: var(--c-action-hover); color: var(--c-action-text); }
-.btn-secondary { background: var(--c-secondary-bg); color: var(--c-secondary-text); border-color: var(--c-line-strong); }
-.btn-secondary:hover { color: var(--c-secondary-hover); }
-.btn-primary-dark { background: var(--white); color: var(--navy); border-color: var(--white); }
-.btn-primary-dark:hover { background: var(--tint); color: var(--navy); }
-.btn-secondary-dark { background: transparent; color: var(--white); border-color: var(--surf); }
-.btn-secondary-dark:hover { color: var(--tint); }
+/* 채우기 효과 (HP-FE-05 design-spec 5.1~5.4): 호버·키보드 초점에서 --fill 색이 왼쪽에서 오른쪽으로 채워짐. 글자색은 바꾸지 않음.
+   background: 축약형은 background-image 를 지워 채움을 없애므로 이 묶음의 대상 규칙은 background-color 만 씁니다(5.2 표).
+   linear-gradient 는 같은 색 두 정지점이라 화면에는 단색 면입니다(채움 너비를 움직이는 기법). */
+.btn, .submit, .hd-lang, .hd-toggle {
+  background-image: linear-gradient(var(--fill), var(--fill));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  transition: background-size var(--motion-base) var(--ease), border-color var(--motion-fast) var(--ease);
+}
+.btn:hover, .btn:focus-visible, .submit:hover, .submit:focus-visible,
+.hd-lang:hover, .hd-lang:focus-visible, .hd-toggle:hover, .hd-toggle:focus-visible { background-size: 100% 100%; }
+.btn:active, .submit:active, .hd-lang:active, .hd-toggle:active { background-size: 100% 100%; transition: none; }
+@media (prefers-reduced-motion: reduce) { .btn, .submit, .hd-lang, .hd-toggle { transition: none; } }
+.btn-primary { background-color: var(--c-action-bg); color: var(--c-action-text); border-color: var(--c-action-bg); --fill: var(--c-fill-primary); }
+.btn-primary:hover, .btn-primary:focus-visible { color: var(--c-action-text); border-color: var(--c-fill-primary); }
+.btn-secondary { background-color: var(--c-secondary-bg); color: var(--c-secondary-text); border-color: var(--c-line-strong); --fill: var(--c-fill-secondary); }
+.btn-secondary:hover, .btn-secondary:focus-visible { color: var(--c-secondary-text); border-color: var(--c-fill-secondary-line); }
+.btn-primary-dark { background-color: var(--white); color: var(--navy); border-color: var(--white); --fill: var(--c-fill-on-block-primary); }
+.btn-primary-dark:hover { color: var(--navy); }
+.btn-primary-dark:hover, .btn-primary-dark:focus-visible { border-color: var(--c-fill-on-block-primary); }
+.btn-secondary-dark { background-color: transparent; color: var(--white); border-color: var(--surf); --fill: var(--c-fill-on-block-secondary); }
+.btn-secondary-dark:hover { color: var(--white); }
+.btn-secondary-dark:hover, .btn-secondary-dark:focus-visible { border-color: var(--c-fill-on-block-secondary); }
 .btn-row { display: flex; flex-direction: column; gap: 12px; }
 .btn-fm { width: 100%; justify-content: center; }
 @media (min-width: 784px) {
@@ -149,20 +165,51 @@
 .send-to { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--c-text-muted); overflow-wrap: anywhere; }
 .submit {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px;
-  border-radius: 8px; border: 1px solid var(--c-action-bg); background: var(--c-action-bg); color: var(--c-action-text);
+  border-radius: 8px; border: 1px solid var(--c-action-bg); background-color: var(--c-action-bg); color: var(--c-action-text); --fill: var(--c-fill-primary);
   font-family: var(--font); font-size: 16px; font-weight: 600; cursor: pointer;
 }
-.submit:hover { background: var(--c-action-hover); }
-.submit.is-sending { background: var(--c-action-hover); border-color: var(--c-action-hover); cursor: progress; }
+.submit:hover, .submit:focus-visible { border-color: var(--c-fill-primary); }
+/* 보내는 중(5.5 Loading): 채움 100% 유지, 테두리는 채움 색 */
+.submit.is-sending { background-size: 100% 100%; border-color: var(--c-fill-primary); cursor: progress; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* 알림 면. 양식 안 결과 상자(.alert-error, .alert-rate, .status.is-empty)는 HP-FE-05 FL-7 로 토스트로 옮겨 지움.
+   .status 는 영어 화면 법률 안내 상자(copy-review 2.14)가 씀 */
 .alert, .status { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 12px; }
-.alert-error { background: var(--confirm-bg); border: 1px solid var(--red); }
-.alert-rate { background: var(--warn-bg); }
 /* .status 면은 라이트 고정(DSN-20261205-01 1.2): --c-tint 가 아니라 팔레트 --tint */
 .status { background: var(--tint); }
-.status.is-empty {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0;
-}
 .alert-ic { margin-top: 2px; }
 .alert-text { margin: 0; font-size: 15px; line-height: 24px; color: var(--c-on-light); }
+
+/* ---- 토스트 (HP-FE-05 FL-7, design-spec 6.3·6.4) ----
+   자리(.toast-region)는 늘 있고 비어 있으면 자리를 차지하지 않습니다. 면은 라이트 고정(tokens.css .toast 블록). */
+.toast-region {
+  position: fixed; z-index: var(--z-toast); left: var(--toast-offset); right: var(--toast-offset); top: calc(var(--hd-h) + 8px);
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+@media (min-width: 784px) {
+  .toast-region { top: auto; left: auto; right: var(--toast-offset); bottom: var(--toast-offset); align-items: flex-end; }
+}
+@media (max-width: 783px) and (max-height: 479px) { .toast-region { top: 8px; } }
+.toast {
+  pointer-events: auto; display: flex; gap: 12px; align-items: flex-start; width: min(var(--toast-max), 100vw - 32px);
+  padding: 16px; border-radius: 12px; box-shadow: var(--shadow); border-left: 4px solid;
+  animation: toast-in var(--motion-base) var(--ease);
+  transition: opacity var(--motion-fast) var(--ease);
+}
+.toast.is-leaving { opacity: 0; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (min-width: 784px) { .toast { animation-name: toast-in-up; } }
+@keyframes toast-in-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast-success { background: var(--tint); border-left-color: var(--c-link); } /* 라이트 고정 블록 안 --c-link = 물결 블루 */
+.toast-error { background: var(--confirm-bg); border: 1px solid var(--red); border-left: 4px solid var(--confirm); }
+.toast-rate { background: var(--warn-bg); border-left-color: var(--warn); }
+.toast-ic { flex: none; margin-top: 2px; }
+.toast-body { flex: 1; min-width: 0; }
+.toast-text { margin: 0; font-size: 15px; line-height: 24px; color: var(--c-on-light); word-break: keep-all; }
+.toast-mail { display: inline-block; margin-top: 8px; font-size: 15px; line-height: 24px; font-weight: 600; color: var(--c-on-light); text-decoration: underline; text-underline-offset: 3px; }
+.toast-mail:hover { color: var(--c-on-light); }
+.toast-close {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px -10px -10px 0;
+  border: 0; border-radius: 8px; background-color: transparent; color: var(--c-on-light); cursor: pointer; padding: 0;
+}

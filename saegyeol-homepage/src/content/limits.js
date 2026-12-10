@@ -31,3 +31,5 @@ export const SUBMIT_COOLDOWN_MS = 60_000;
 export const LAST_SUBMIT_KEY = "saegyeol-last-submit";
 // P-15
 export const THEME_KEY = "saegyeol-theme-v3";
+// HP-FE-05 FL-1: 화면 언어 저장 키. src/theme-boot.js 의 키 글자와 같아야 합니다(theme.spec 이 지킴)
+export const LANG_KEY = "saegyeol-lang-v1";

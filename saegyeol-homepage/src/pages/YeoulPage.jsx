@@ -5,11 +5,12 @@ import { Button, ButtonRow } from "../ds/button.jsx";
 import { BrowserFrame, Screenshot } from "../ds/media.jsx";
 import { ClosingCTA } from "../domain/chrome.jsx";
 import { FlowList, PrepList, ChecksTable, LimitsBlock, VerdictRules, ReportSection, RecheckSection, PricingCard } from "../domain/yeoul.jsx";
-import { yeoul, SITE_FLAGS } from "../content/copy.ko.js";
-import { S07 } from "../content/shots.js";
+import { SITE_FLAGS } from "../content/copy.ko.js";
+import { useCopy } from "../ds/lang.jsx";
+import { CONSENT } from "../content/shots.js";
 
 function Hero() {
-  const H = yeoul.hero;
+  const H = useCopy().yeoul.hero;
   return (
     <Section bg="foam">
       <TwoCol variant="yhero"
@@ -25,8 +26,8 @@ function Hero() {
         )}
         right={(
           <>
-            {/* 이미지 이름: yeoul-consent-s07.png, yeoul-consent-s07-720.png, yeoul-consent-s07-1080.png (S-07 실제 화면, srcset 세 장, 첫 화면 그림이라 eager·fetchpriority high. 명세 HP-FE-03 4.4, REV-FE-20261205-03 F-4) */}
-            <BrowserFrame><Screenshot src={S07.src} srcSet={S07.srcset} sizes={S07.sizes} alt={H.shotDesc} width={S07.width} height={S07.height} priority /></BrowserFrame>
+            {/* 이미지 이름: yeoul-consent.png, yeoul-consent-720.png, yeoul-consent-1080.png (동의 화면 실제 화면, 세 띠 이어 붙임, srcset 세 장, 첫 화면 그림이라 eager·fetchpriority high. 명세 HP-FE-03 4.4, HP-FE-05 FL-10) */}
+            <BrowserFrame><Screenshot src={CONSENT.src} srcSet={CONSENT.srcset} sizes={CONSENT.sizes} alt={H.shotDesc} width={CONSENT.width} height={CONSENT.height} priority /></BrowserFrame>
             <Caption className="mt-12">{H.shotNote}</Caption>
           </>
         )} />
@@ -35,6 +36,7 @@ function Hero() {
 }
 
 export function YeoulPage() {
+  const { yeoul } = useCopy();
   const P = yeoul.prep;
   return (
     <>

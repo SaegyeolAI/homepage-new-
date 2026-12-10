@@ -5,7 +5,7 @@ import { H1, H2, Text } from "../ds/text.jsx";
 import { Icon } from "../ds/icons.jsx";
 import { ExternalLink } from "../ds/route.jsx";
 import { ClosingCTA } from "../domain/chrome.jsx";
-import { team } from "../content/copy.ko.js";
+import { useCopy } from "../ds/lang.jsx";
 import { links } from "../content/links.js";
 
 const NOTION = { ceo: links.notionCeo };
@@ -37,6 +37,7 @@ function ValueCard({ v }) {
 }
 
 export function TeamPage() {
+  const { team } = useCopy();
   return (
     <>
       {/* 머리와 기준 셋 (원고 0.5.1 14-1, 변경표 D2~D4, D9~D11, 명세 HP-FE-03 3.2. 시안 없음) */}

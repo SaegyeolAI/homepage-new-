@@ -169,16 +169,24 @@ const unlinkFirst = (r) => r.events.includes("unlink") && r.events.includes("jso
   add("HP-BE-30 서버 코드에 err.message 를 응답에 넣는 코드 0",
     hits.length === 0,
     { files: srcFiles, hits });
-  // FE 확인(N-2): 이 작업 커밋과 작업 트리의 src·public 변경 0, 화면 코드가 응답 본문 error 값을 읽지 않음
+  // FE 확인(N-2): 이 작업 커밋과 작업 트리의 src·public 변경 0, 화면 코드가 응답 본문 error 값을 읽지 않음 (HP-FE-05 FL-7 뒤 오류 문구 선택은 toast.jsx)
   const git = (...a) => execFileSync("git", a, { cwd: SITE, encoding: "utf8" });
   const be30Commit = git("log", "-1", "--format=%H", "--grep=^\\[BE\\] HP-BE-30", "-E").trim();
   const feStat = git("diff", "--stat", "HEAD", "--", "src", "public") + (be30Commit ? git("diff", "--stat", `${be30Commit}~1`, be30Commit, "--", "src", "public") : "");
   const formsSrc = fs.readFileSync(path.join(SITE, "src", "domain", "forms.jsx"), "utf8");
   const submitSrc = fs.readFileSync(path.join(SITE, "src", "domain", "submit.js"), "utf8");
+  // HP-FE-05 FL-7: 오류 문구 선택이 양식 안 Alert(copy.error.general)에서 토스트 KINDS.error(F.error.general)로 옮겨감
+  const toastSrc = fs.readFileSync(path.join(SITE, "src", "domain", "toast.jsx"), "utf8");
   const readsBodyError = (src) => src.split("\n").filter((l) => !/^\s*\/\//.test(l)).filter((l) => /(res|response|body|data|json)\??\.error\b|\.json\(\)\s*\)?\s*\.(then|error)|=\s*await\s+\w+\.json\(\)/.test(l));
+  const fixedCopy = {
+    general: /^\s*error:\s*\{[^}\n]*text:\s*\(F\)\s*=>\s*F\.error\.general\s*,/m.test(toastSrc), // 서버 오류 문구는 copy 고정값
+    fromCopy: /text=\{spec\.text\(C\.contact\.form\)\}/.test(toastSrc), // 토스트 글자는 copy 에서만
+    kindGuard: /if \(KINDS\[t\.kind\]\)/.test(toastSrc), // 모르는 종류는 띄우지 않음
+    formsKind: /const result = await postForm\(/.test(formsSrc) && /notify\(result\)/.test(formsSrc), // 양식은 결과 종류 문자열만 넘김
+  };
   add("HP-BE-30 FE 변경 0, 화면은 서버 error 값을 쓰지 않음(N-2)",
-    feStat.trim() === "" && readsBodyError(formsSrc).length === 0 && readsBodyError(submitSrc).length === 0 && formsSrc.includes("copy.error.general"),
-    { be30Commit: be30Commit ? be30Commit.slice(0, 7) : "(커밋 전: 작업 트리만)", feStat: feStat.trim(), forms: readsBodyError(formsSrc), submit: readsBodyError(submitSrc), note: "N-2 화면 검사는 form 조각(tests/form.spec.mjs) 결과로 확인" });
+    feStat.trim() === "" && readsBodyError(formsSrc).length === 0 && readsBodyError(submitSrc).length === 0 && readsBodyError(toastSrc).length === 0 && Object.values(fixedCopy).every(Boolean),
+    { be30Commit: be30Commit ? be30Commit.slice(0, 7) : "(커밋 전: 작업 트리만)", feStat: feStat.trim(), forms: readsBodyError(formsSrc), submit: readsBodyError(submitSrc), toast: readsBodyError(toastSrc), fixedCopy, note: "N-2 화면 검사는 form 조각(tests/form.spec.mjs) 결과로 확인" });
 }
 
 // 소스: catch 에서 오류 객체 전체를 넘기는 로그 0, 두 구현(api/_utils.js·server.js)의 resolveRecipient·errorSummary 같음, .env.example 기본값

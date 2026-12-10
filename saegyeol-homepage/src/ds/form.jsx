@@ -55,31 +55,10 @@ export function FileDrop({ id, name, accept, title, hint, fileText, error, error
     </div>
   );
 }
-// 제출 오류 알림 (role="alert"). tone: error(일반), rate(요청 횟수 제한)
-export function Alert({ tone = "error", children }) {
+// 제출 결과 알림(Alert, Status)은 HP-FE-05 FL-7 로 토스트(domain/toast.jsx)로 옮겨 지웠습니다(다른 사용처 0).
+export function SubmitButton({ sending, label, sendingLabel, describedBy, buttonRef }) {
   return (
-    <div role="alert" className={`alert alert-${tone}`}>
-      <span className="alert-ic"><Icon name="alert" size={20} tone={tone === "rate" ? "warn" : "confirm"} /></span>
-      <p className="alert-text">{children}</p>
-    </div>
-  );
-}
-// 성공 알림 자리 (aria-live="polite"). 비어 있으면 화면에서 자리를 차지하지 않습니다.
-export function Status({ children }) {
-  return (
-    <div role="status" aria-live="polite" className={children ? "status" : "status is-empty"}>
-      {children ? (
-        <>
-          <span className="alert-ic"><Icon name="ok" size={20} tone="tide" /></span>
-          <p className="alert-text">{children}</p>
-        </>
-      ) : null}
-    </div>
-  );
-}
-export function SubmitButton({ sending, label, sendingLabel, describedBy }) {
-  return (
-    <button type="submit" className={`submit${sending ? " is-sending" : ""}`} aria-disabled={sending ? "true" : undefined} aria-describedby={describedBy}>
+    <button type="submit" ref={buttonRef} className={`submit${sending ? " is-sending" : ""}`} aria-disabled={sending ? "true" : undefined} aria-describedby={describedBy}>
       {sending ? <><Icon name="loader" size={18} tone={null} className="spin" />{sendingLabel}</> : label}
     </button>
   );

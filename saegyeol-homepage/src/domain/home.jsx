@@ -3,21 +3,24 @@ import { Icon } from "../ds/icons.jsx";
 import { Badge } from "../ds/layout.jsx";
 import { BrowserDots } from "../ds/media.jsx";
 import { ExternalLink } from "../ds/route.jsx";
-import { MailLink } from "../ds/text.jsx";
-import { home, contactInfo } from "../content/copy.ko.js";
+import { MailLink, MailTemplate } from "../ds/text.jsx";
+import { useCopy } from "../ds/lang.jsx";
 import { links } from "../content/links.js";
 
 // 히어로 시각 영역: 보고서 핵심 요약을 HTML 로 그린 예시(이미지 없음, 값은 가상)
+// 목업 안 글자는 제품(한국어 전용) 화면이라 영어 화면에서도 한국어이고 lang="ko" 를 붙입니다(copy-review 4.07).
+// 접근성 이름(aria-label 4.09)과 아래 설명(4.08)만 언어를 따릅니다. 그래서 lang 은 role="img" 바깥 틀이 아니라 안쪽 두 덩이에 붙입니다.
+// .mock-wrap 은 784~1199·모바일에서 스냅 지점입니다(design-spec 3.5).
 export function ReportMock() {
-  const M = home.hero.mock;
+  const M = useCopy().home.hero.mock;
   return (
-    <>
+    <div className="mock-wrap">
       <div role="img" aria-label={M.label} className="mock">
-        <div className="bw-bar">
+        <div className="bw-bar" lang="ko">
           <BrowserDots />
           <div className="bw-url has-url mock-url">{M.url}</div>
         </div>
-        <div className="mock-body">
+        <div className="mock-body" lang="ko">
           <div className="mock-top">
             <div>
               <p className="mock-head">{M.head}</p>
@@ -53,13 +56,13 @@ export function ReportMock() {
         </div>
       </div>
       <p className="mock-note">{M.note}</p>
-    </>
+    </div>
   );
 }
 
 // 대표 포트폴리오 카드 (P-07a, 노션 새 창)
 export function CeoCard() {
-  const C = home.company.ceo;
+  const C = useCopy().home.company.ceo;
   return (
     <ExternalLink href={links.notionCeo} label={C.label} className="ceo">
       <span className="ceo-t">
@@ -73,6 +76,7 @@ export function CeoCard() {
 
 // 연락처 표 (홈 3-5, 문의 6-2 공통). P-06: CS 주소 글자는 links.csMail, mailto 링크
 export function ContactTable() {
+  const { contactInfo } = useCopy();
   return (
     <dl className="ctable">
       <div className="ctable-row"><dt>{contactInfo.csLabel}</dt><dd><MailLink addr={links.csMail} size={14} /></dd></div>
@@ -82,13 +86,12 @@ export function ContactTable() {
   );
 }
 
-// 신고 안내 (watson@ 메일 링크)
+// 신고 안내 (watson@ 메일 링크). 문구는 {mail} 자리표시 한 키(copy-review 5.03, 명세 FL-3)
 export function AbuseNote() {
+  const { contactInfo } = useCopy();
   return (
     <p className="abuse-note">
-      {contactInfo.abuseNoteBefore}
-      <span className="nowrap"><MailLink addr={links.abuseMail} size={13} tone="reef" />{contactInfo.abuseNoteParticle}</span>
-      {contactInfo.abuseNoteAfter}
+      <MailTemplate text={contactInfo.abuseNote} addr={links.abuseMail} size={13} tone="reef" />
     </p>
   );
 }

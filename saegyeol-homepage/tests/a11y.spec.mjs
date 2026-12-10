@@ -125,6 +125,65 @@ for (const theme of THEMES) for (const w of [1440, 390]) {
   }
 }
 
+// ---- HP-FE-05 ----
+const v3 = {};
+{
+  const pg = await site.page({ viewport: { width: 1440, height: 900 } });
+  // 첫 그림부터 있는 토스트 알림 자리 두 개(비어 있고 자리 차지 없음)
+  await pg.goto(`${site.origin}/#home`);
+  await pg.waitForSelector("#main");
+  v3.slots = await pg.evaluate(() => {
+    const r = document.querySelector(".toast-region");
+    return r ? { status: r.querySelectorAll(":scope > [role=status]").length, alert: r.querySelectorAll(":scope > [role=alert]").length, empty: r.innerText.trim() === "", h: Math.round(r.getBoundingClientRect().height), inMain: !!r.closest("main"), afterFooter: !!(document.querySelector("footer").compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) } : null;
+  });
+  // 언어 버튼 이름 = 보이는 글자, 구분선 aria-hidden, 본문 바로가기 z-index > 헤더
+  v3.header = await pg.evaluate(() => {
+    const b = document.querySelector(".hd-lang");
+    const skip = document.querySelector(".skip"), hd = document.querySelector("header.hd");
+    return { name: b.innerText, label: b.getAttribute("aria-label"), lang: b.getAttribute("lang"), sep: document.querySelector(".hd-sep").getAttribute("aria-hidden"), skipZ: Number(getComputedStyle(skip).zIndex), hdZ: Number(getComputedStyle(hd).zIndex) };
+  });
+  // Tab 순서 (design-spec 1.6): 본문 바로가기 → 로고 → 여울 → 자주 묻는 질문 → 문의 → 언어 → 다크 모드 (→ main 안). PC·모바일 같음
+  v3.tab = {};
+  for (const w of [1440, 390]) {
+    await pg.setViewportSize({ width: w, height: 900 });
+    await site.goto(pg, "home");
+    const order = [];
+    for (let i = 0; i < 7; i++) {
+      await pg.keyboard.press("Tab");
+      order.push(await pg.evaluate(() => { const a = document.activeElement; return a.classList.contains("skip") ? "skip" : a.classList.contains("brand") ? "brand" : a.classList.contains("hd-link") ? a.getAttribute("href") : a.classList.contains("hd-lang") ? "lang" : a.classList.contains("hd-toggle") ? "theme" : a.tagName; }));
+    }
+    v3.tab[w] = order;
+  }
+  // 토스트 닫기 버튼 이름 2.13
+  const ctx = await site.context({ viewport: { width: 1440, height: 900 } });
+  await ctx.route("**/api/contact", (r) => r.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
+  const tp = await ctx.newPage();
+  await site.goto(tp, "contact");
+  await tp.fill("#cf-name", "시험 이름");
+  await tp.fill("#cf-email", "tester@example.com");
+  await tp.fill("#cf-msg", "시험 문의 내용입니다.");
+  await tp.click("#cf-form button[type=submit]");
+  await tp.waitForSelector(".toast-close");
+  v3.close = await tp.evaluate(() => document.querySelector(".toast-close").getAttribute("aria-label"));
+  // 영어 화면 법률 본문 감싸개 lang="ko", 안내 상자 1개 / 한국어 화면에는 안내 상자 0
+  const ectx = await site.context({ viewport: { width: 1440, height: 900 } });
+  await ectx.addInitScript(() => { try { if (location.protocol === "http:") localStorage.setItem("saegyeol-lang-v1", "en"); } catch { /* */ } });
+  const ep = await ectx.newPage();
+  v3.legal = [];
+  for (const r of ["privacy", "terms"]) {
+    await site.goto(ep, r);
+    v3.legal.push(await ep.evaluate(() => ({ lang: document.documentElement.lang, wrap: document.querySelector("main h1").closest("[lang]").getAttribute("lang"), notes: document.querySelectorAll("main .legal-note").length })));
+    await site.goto(pg, r);
+    v3.legal.push(await pg.evaluate(() => ({ lang: document.documentElement.lang, wrap: document.querySelector("main h1").closest("[lang]").getAttribute("lang"), notes: document.querySelectorAll("main .legal-note").length })));
+  }
+}
+checks.push({ id: "토스트 알림 자리 role=status·role=alert 상자가 첫 그림부터 있음(비어 있고 높이 0, main 밖 푸터 뒤) (HP-FE-05 FL-7)", pass: !!v3.slots && v3.slots.status === 1 && v3.slots.alert === 1 && v3.slots.empty && v3.slots.h === 0 && !v3.slots.inMain && v3.slots.afterFooter, detail: v3.slots });
+checks.push({ id: "언어 버튼 이름 = 보이는 글자(aria-label 없음, lang=en), 구분선 aria-hidden, 본문 바로가기 z-index > 헤더 (HP-FE-05 FL-9)", pass: v3.header.name === common.langToggle && v3.header.label === null && v3.header.lang === "en" && v3.header.sep === "true" && v3.header.skipZ > v3.header.hdZ, detail: v3.header });
+const TAB_EXPECT = ["skip", "brand", "#product", "#faq", "#contact", "lang", "theme"];
+checks.push({ id: "Tab 순서 본문 바로가기 → 로고 → 여울 → 자주 묻는 질문 → 문의 → 언어 → 다크 모드 (1440·390, design-spec 1.6)", pass: [1440, 390].every((w) => JSON.stringify(v3.tab[w]) === JSON.stringify(TAB_EXPECT)), detail: v3.tab });
+checks.push({ id: "토스트 닫기 버튼 이름 2.13 \"알림 닫기\" (HP-FE-05 FL-7)", pass: v3.close === common.toastClose && v3.close === "알림 닫기", detail: v3.close });
+checks.push({ id: "법률 본문 감싸개 lang=ko(두 언어), 영어 화면에만 안내 상자 1개 (HP-FE-05 FL-2)", pass: v3.legal.length === 4 && v3.legal.every((x) => x.wrap === "ko" && x.notes === (x.lang === "en" ? 1 : 0)) && v3.legal.filter((x) => x.lang === "en").length === 2, detail: v3.legal });
+
 // 움직임 줄이기
 const rm = await site.page({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 await site.goto(rm, "contact");

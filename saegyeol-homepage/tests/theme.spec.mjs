@@ -86,10 +86,42 @@ const html = fs.readFileSync(path.join(SITE, "public", "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map((m) => ({ attrs: m[1], body: m[2].trim() }));
 const bootIdx = html.indexOf('src="/theme-boot.js'), cssIdx = html.indexOf('rel="stylesheet"'), cspIdx = html.indexOf("Content-Security-Policy");
 const boot = scripts.find((s) => s.attrs.includes("theme-boot.js"));
-add("index.html 인라인 스크립트 0, theme-boot.js 는 CSP meta 뒤·스타일시트 앞, defer·async 없음, 파일 5줄 이내(주석 제외)",
+// HP-FE-05 FL-1: 줄 수 규칙 "5줄 이내" → "주석 제외 8줄 이내, 빌드 결과 2,560바이트 이하"(언어 초기화 한 줄을 더함)
+const bootBuf = fs.readFileSync(path.join(SITE, "public", "theme-boot.js"));
+const bootCodeLines = bootBuf.toString("utf8").split("\n").filter((l) => l.trim() && !l.trim().startsWith("//")).length;
+add("index.html 인라인 스크립트 0, theme-boot.js 는 CSP meta 뒤·스타일시트 앞, defer·async 없음, 파일 주석 제외 8줄 이내·2,560바이트 이하 (v3: FL-1)",
   scripts.every((s) => /\bsrc=/.test(s.attrs) && s.body === "") && boot && !/defer|async/.test(boot.attrs) && cspIdx < bootIdx && bootIdx < cssIdx
-  && fs.readFileSync(path.join(SITE, "public", "theme-boot.js"), "utf8").split("\n").filter((l) => l.trim() && !l.trim().startsWith("//")).length <= 5,
-  { scripts, bootIdx, cssIdx, cspIdx });
+  && bootCodeLines <= 8 && bootBuf.length <= 2560,
+  { scripts, bootIdx, cssIdx, cspIdx, bootCodeLines, bootBytes: bootBuf.length });
+
+// HP-FE-05 FL-1: boot 파일 안 언어 키 글자 = limits.js LANG_KEY (THEME_KEY 도 같은 방식으로 봄)
+{
+  const { LANG_KEY, THEME_KEY } = await import(path.join(SITE, "src", "content", "limits.js"));
+  const src = fs.readFileSync(path.join(SITE, "src", "theme-boot.js"), "utf8");
+  const keys = [...src.matchAll(/localStorage\.getItem\("([^"]+)"\)/g)].map((m) => m[1]);
+  add("theme-boot.js 안 저장 키 글자 = limits.js THEME_KEY·LANG_KEY (HP-FE-05 FL-1)", keys.length === 2 && keys[0] === THEME_KEY && keys[1] === LANG_KEY && LANG_KEY === "saegyeol-lang-v1", { keys, THEME_KEY, LANG_KEY });
+}
+
+// HP-FE-05 FL-1: app.js 막음 상태에서 저장값 en → html[lang=en][data-lang=en], 없음·fr·저장소 막힘 → ko (theme-boot.js 만으로)
+{
+  const rows = [];
+  for (const [stored, expect] of [["en", "en"], [null, "ko"], ["fr", "ko"], ["BLOCKED", "ko"]]) {
+    const ctx = await site.context({ viewport: { width: 1440, height: 900 } });
+    await ctx.addInitScript((v) => {
+      if (location.protocol !== "http:") return;
+      if (v === "BLOCKED") Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } });
+      else if (v !== null) localStorage.setItem("saegyeol-lang-v1", v);
+    }, stored);
+    await ctx.route(/\/app\.js/, (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+    const page = await ctx.newPage();
+    await page.goto(`${site.origin}/#home`);
+    await page.waitForLoadState("load");
+    rows.push({ stored, expect, ...(await page.evaluate(() => ({ lang: document.documentElement.getAttribute("lang"), dataLang: document.documentElement.getAttribute("data-lang"), theme: document.documentElement.getAttribute("data-theme"), rootEmpty: !document.getElementById("root").firstChild }))) });
+    await site.harvest(page);
+    await ctx.close();
+  }
+  add("app.js 막음: 저장값 en → html lang·data-lang en, 없음·fr·저장소 막힘 → ko, 테마는 그대로 라이트 (첫 그림 전 boot, HP-FE-05 FL-1)", rows.every((x) => x.rootEmpty && x.lang === x.expect && x.dataLang === x.expect && x.theme === "light"), rows);
+}
 
 // 3) theme-color, 전환, 저장값
 {
@@ -180,18 +212,19 @@ for (const theme of ["light", "dark"]) {
     await page.fill("#cf-email", "tester@example.com");
     await page.fill("#cf-msg", "시험 문의 내용입니다.");
     await page.click("#cf-form button[type=submit]");
-    const sel = status === 200 ? ".status:not(.is-empty)" : ".alert";
+    // HP-FE-05 FL-7: 양식 안 결과 상자 대신 토스트(성공 .toast-success, 서버 오류 .toast-error). 면은 같은 라이트 고정 블록
+    const sel = status === 200 ? ".toast-success" : ".toast-error";
     await page.waitForSelector(sel, { timeout: 5000 });
     alerts[theme][status] = await page.evaluate((s) => {
       const box = document.querySelector(s);
       const ic = box.querySelector("svg");
-      return { bg: getComputedStyle(box).backgroundColor, text: getComputedStyle(box.querySelector(".alert-text")).color, icon: getComputedStyle(ic).color };
+      return { bg: getComputedStyle(box).backgroundColor, text: getComputedStyle(box.querySelector(".toast-text")).color, icon: getComputedStyle(ic).color };
     }, sel);
-    if (theme === "dark") await page.locator("#cf-form").screenshot({ path: path.join(EVIDENCE, "screens", `dark-state-${status}.png`) }); // 이미지 이름: dark-state-<상태코드>.png (증거 스크린샷)
+    if (theme === "dark") await page.screenshot({ path: path.join(EVIDENCE, "screens", `dark-state-${status}.png`) }); // 이미지 이름: dark-state-<상태코드>.png (증거 스크린샷)
     await site.harvest(page);
   }
 }
-add("알림 면(.alert-error, .status)·안 글자·아이콘 색이 다크에서도 라이트와 같음, 글자 네이비", JSON.stringify(alerts.light) === JSON.stringify(alerts.dark) && alerts.dark[500].text === NAVY && alerts.dark[200].text === NAVY && alerts.dark[200].bg === "rgb(230, 238, 250)", alerts);
+add("알림 면(오류 토스트, 성공 토스트)·안 글자·아이콘 색이 다크에서도 라이트와 같음, 글자 네이비 (v3: FL-7)", JSON.stringify(alerts.light) === JSON.stringify(alerts.dark) && alerts.dark[500].text === NAVY && alerts.dark[200].text === NAVY && alerts.dark[200].bg === "rgb(230, 238, 250)", alerts);
 
 // 7) 빈 칸 제출 오류(다크) 스크린샷과 오류 글자색 (1.7, 1.8-5)
 {

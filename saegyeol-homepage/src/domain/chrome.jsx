@@ -1,9 +1,11 @@
 // 공통 크롬: 머리, 푸터, 마무리 CTA (gen_boards.py header(), footer(), closing()).
+import { useState } from "react";
 import { Icon } from "../ds/icons.jsx";
 import { RouteLink, SkipLink, ExternalLink, useNav } from "../ds/route.jsx";
 import { Button, ButtonRow } from "../ds/button.jsx";
-import { H2, Text, MailLink } from "../ds/text.jsx";
-import { common, closing, footer, SITE_FLAGS } from "../content/copy.ko.js";
+import { H2, Text, MailLink, LangText } from "../ds/text.jsx";
+import { useCopy } from "../ds/lang.jsx";
+import { SITE_FLAGS } from "../content/copy.ko.js";
 import { links } from "../content/links.js";
 import { ROUTE_SCREEN } from "./hooks.js";
 
@@ -25,20 +27,22 @@ function Logo({ alt = "" }) {
   );
 }
 
-const NAV_ITEMS = [
-  ["product", common.nav.product],
-  ["faq", common.nav.faq],
-  ["contact", common.nav.contact],
-];
+const NAV_KEYS = ["product", "faq", "contact"];
 
-export function SiteHeader({ theme, onToggleTheme }) {
+// 머리 (HP-FE-05 FL-9, design-spec 1장): 안쪽 틀 .wrap-hd(최대 1440), DOM 순서 로고 → nav(링크 3) → 구분선 → 언어 버튼 → 다크 모드 버튼.
+// position: sticky. 스크롤 여부(scrolled)는 App 의 감시 요소(IntersectionObserver)가 정합니다.
+export function SiteHeader({ theme, onToggleTheme, lang, onToggleLang, scrolled }) {
   const { route } = useNav();
+  const { common } = useCopy();
   const screen = ROUTE_SCREEN[route][0];
+  const [announced, setAnnounced] = useState(false);
+  const nextLang = lang === "en" ? "ko" : "en";
+  const onLang = () => { onToggleLang(); setAnnounced(true); };
   return (
     <>
       <SkipLink>{common.skip}</SkipLink>
-      <header className="hd">
-        <div className="wrap">
+      <header className="hd" data-scrolled={scrolled ? "true" : "false"}>
+        <div className="wrap-hd">
           <div className="hd-in">
             {/* P-12: 로고 클릭 → 홈 */}
             <RouteLink to="home" className="brand" aria-label={common.brandLabel}>
@@ -46,16 +50,21 @@ export function SiteHeader({ theme, onToggleTheme }) {
               <span className="brand-name">{common.brand}</span>
             </RouteLink>
             <nav aria-label={common.navLabel} className="hd-nav">
-              {NAV_ITEMS.map(([key, label]) => (
-                <RouteLink key={key} to={key} className="hd-link" aria-current={screen === key ? "page" : undefined}>{label}</RouteLink>
+              {NAV_KEYS.map((key) => (
+                <RouteLink key={key} to={key} className="hd-link" aria-current={screen === key ? "page" : undefined}>{common.nav[key]}</RouteLink>
               ))}
             </nav>
+            <span className="hd-sep" aria-hidden="true" />
+            {/* 언어 버튼 (design-spec 1.5): 글자는 바뀔 언어 이름(2.11), lang 은 바뀔 언어. 보이는 글자가 이름이라 aria-label·aria-pressed 없음 */}
+            <button type="button" className="hd-lang" lang={nextLang} onClick={onLang}>{common.langToggle}</button>
             {SITE_FLAGS.themeToggle ? (
               // P-15: 화면 모드 전환 (대표 결정 2026-12-05 15:54, DSN-20261205-01 1.6). 라벨 "다크 모드" + aria-pressed 로 켜짐을 알림
               <button type="button" className="hd-toggle" aria-label={common.themeToggle} aria-pressed={theme === "dark"} onClick={onToggleTheme}>
                 <Icon name={theme === "dark" ? "sun" : "moon"} size={18} tone={null} />
               </button>
             ) : null}
+            {/* 언어를 바꾼 뒤 읽기 프로그램에만 알림(2.12). 토스트와 별개 */}
+            <span role="status" className="sr-only">{announced ? common.langChanged : ""}</span>
           </div>
         </div>
       </header>
@@ -65,6 +74,7 @@ export function SiteHeader({ theme, onToggleTheme }) {
 
 // second: "product"(여울 소개) | "company"(회사 소개, 여울 화면)
 export function ClosingCTA({ bg, second = "product" }) {
+  const { closing } = useCopy();
   return (
     <section className={`sec bg-${bg}`}>
       <div className="wrap">
@@ -98,6 +108,7 @@ function MailText({ label, addr }) {
 }
 
 export function SiteFooter({ bg }) {
+  const { common, footer } = useCopy();
   const L = footer.links;
   return (
     <footer className={`ft bg-${bg}`}>
@@ -108,7 +119,7 @@ export function SiteFooter({ bg }) {
             <p className="ft-motto">{footer.motto}</p>
             <dl className="ft-info">
               {footer.business.map(([k, v]) => (
-                <div key={k} className="ft-row"><dt>{k}</dt><dd>{v}</dd></div>
+                <div key={k} className="ft-row"><dt>{k}</dt><dd><LangText text={v} /></dd></div>
               ))}
               {/* P-06: CS 주소 글자는 links.csMail. v2 에서 새로 생긴 CS 주소 글자라 mailto 링크로 둠 */}
               <div className="ft-row"><dt>{footer.csLabel}</dt><dd><MailLink addr={links.csMail} size={13} /></dd></div>
